@@ -21,6 +21,7 @@
   <form id="chat">
     <p><input id="text" aria-label="Message" autocomplete="off" required disabled> <button id="send" disabled>Send</button></p>
   </form>
+  <p>Version 4</p>
 
   <script type="module">
     // Trystero introduces the two browsers to each other using public Nostr relays.
@@ -101,8 +102,10 @@
         room.onError(error => {
           if (joined !== room) return
           console.warn(error)
-          if (error.code === 'peer-connect-failed') onStep('Direct connection', 'failed, probably blocked by one of the networks')
-          else if (error.code !== 'room-full') onStep('Last error', `${error.code}: ${error.message}`)
+          if (error.code === 'peer-connect-failed') {
+            // After a reconnect, an older attempt can still fail while the new connection works.
+            if (!isConnected()) onStep('Direct connection', 'failed, probably blocked by one of the networks')
+          } else if (error.code !== 'room-full') onStep('Last error', `${error.code}: ${error.message}`)
           if (error.code === 'room-full' && !isConnected()) onFull()
         })
       }
