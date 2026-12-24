@@ -14,7 +14,8 @@
   <form id="join">
     <p><input id="name" required> <label for="name">Game name</label> <button>Connect</button></p>
   </form>
-  <p id="status" role="status">Loading ...</p>
+  <p id="status" role="status">Loading ... If this text does not change, this app does not run scripts or the Trystero library could not be loaded.</p>
+  <ul id="steps"></ul>
   <div id="log" role="log"></div>
   <form id="chat">
     <p><input id="text" aria-label="Message" autocomplete="off" required disabled> <button id="send" disabled>Send</button></p>
@@ -23,18 +24,59 @@
   <script type="module">
     // Trystero introduces the two browsers to each other using public Nostr relays.
     // Messages then travel directly between the browsers.
-    import { joinRoom } from 'https://esm.run/trystero@0.27.0'
+    import { getRelaySockets, joinRoom } from 'https://esm.run/trystero@0.27.0'
 
     // The only code that knows how browsers find each other. To use another
     // signaling service, replace this function and the import above.
     // Returns a function that sends a text to the other browser.
-    function connect(name, { onJoin, onLeave, onText, onFull }) {
-      const room = joinRoom({ appId: 'github.com/gdiet/xchess', identity: 'none', maxUsers: 2 }, name)
+    // Reports each step of connecting with onStep(step, state).
+    function connect(name, { onJoin, onLeave, onText, onFull, onStep }) {
+      onStep('Relay servers', 'connecting ...')
+      onStep('Own public address', 'searching ...')
+      onStep('Other browser', 'not found yet')
+      onStep('Direct connection', 'not started')
+
+      // Trystero creates its connections with this class, so the steps can be observed here.
+      class ObservedConnection extends RTCPeerConnection {
+        constructor(config) {
+          super(config)
+          this.addEventListener('icecandidate', ({ candidate }) => {
+            if (candidate?.candidate.includes(' typ srflx')) onStep('Own public address', 'found')
+          })
+          this.addEventListener('iceconnectionstatechange', () => {
+            if (this.remoteDescription && Object.keys(room.getPeers()).length === 0)
+              onStep('Direct connection', this.iceConnectionState)
+          })
+        }
+        setRemoteDescription(description) {
+          onStep('Other browser', 'found')
+          if (Object.keys(room.getPeers()).length === 0) onStep('Direct connection', 'trying ...')
+          return super.setRemoteDescription(description)
+        }
+      }
+
+      const room = joinRoom({
+        appId: 'github.com/gdiet/xchess', identity: 'none', maxUsers: 2, rtcPolyfill: ObservedConnection
+      }, name)
+      setInterval(() => {
+        const sockets = Object.values(getRelaySockets())
+        const open = sockets.filter(socket => socket.readyState === WebSocket.OPEN).length
+        onStep('Relay servers', `${open} of ${sockets.length} reached`)
+      }, 1000)
       const chat = room.makeAction('chat')
-      room.onPeerJoin(onJoin)
-      room.onPeerLeave(onLeave)
+      room.onPeerJoin(() => {
+        onStep('Direct connection', 'connected')
+        onJoin()
+      })
+      room.onPeerLeave(() => {
+        onStep('Other browser', 'has left')
+        onStep('Direct connection', 'closed')
+        onLeave()
+      })
       room.onError(error => {
         console.warn(error)
+        if (error.code === 'peer-connect-failed') onStep('Direct connection', 'failed, probably blocked by one of the networks')
+        else if (error.code !== 'room-full') onStep('Last error', `${error.code}: ${error.message}`)
         if (error.code === 'room-full' && Object.keys(room.getPeers()).length === 0) onFull()
       })
       chat.onMessage(text => onText(String(text)))
@@ -51,6 +93,15 @@
       div.scrollIntoView({ block: 'nearest' })
     }
 
+    const steps = {}
+    function showStep(step, state) {
+      if (!steps[step]) {
+        steps[step] = document.createElement('li')
+        get('steps').append(steps[step])
+      }
+      steps[step].textContent = `${step}: ${state}`
+    }
+
     function setConnected(connected, status) {
       get('status').textContent = status
       get('text').disabled = get('send').disabled = !connected
@@ -65,10 +116,16 @@
       send = connect(name, {
         onJoin: () => setConnected(true, 'Connected.'),
         onLeave: () => setConnected(false, 'The other browser has left. Waiting for it to come back.'),
+        onStep: showStep,
         onText: text => log(`Other: ${text}`),
         onFull: () => setConnected(false, 'Two browsers are already connected with this game name. Reload to try another one.')
       })
     }
+
+    // Mobile browsers pause pages in the background, which prevents or breaks connections.
+    document.addEventListener('visibilitychange', () => {
+      if (send && document.hidden) showStep('Note', 'This page was in the background. Keep it visible in both browsers while connecting.')
+    })
 
     get('chat').onsubmit = async event => {
       event.preventDefault()
