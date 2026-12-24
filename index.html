@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>xChess WebRTC chat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { background-color: lightgray; max-width: 50em; margin-left: auto; margin-right: auto; padding: 0 1em; font-size: 20px }
+    button, input { font-size: 20px }
+    #log { background-color: white; height: 50vh; overflow-y: auto; padding: 0.5em; overflow-wrap: anywhere }
+  </style>
+</head>
+<body>
+  <form id="join">
+    <p><input id="name" required> <label for="name">Game name</label> <button>Connect</button></p>
+  </form>
+  <p id="status" role="status">Loading ...</p>
+  <div id="log" role="log"></div>
+  <form id="chat">
+    <p><input id="text" aria-label="Message" autocomplete="off" required disabled> <button id="send" disabled>Send</button></p>
+  </form>
+
+  <script type="module">
+    // Trystero introduces the two browsers to each other using public Nostr relays.
+    // Messages then travel directly between the browsers.
+    import { joinRoom } from 'https://esm.run/trystero@0.27.0'
+
+    // The only code that knows how browsers find each other. To use another
+    // signaling service, replace this function and the import above.
+    // Returns a function that sends a text to the other browser.
+    function connect(name, { onJoin, onLeave, onText, onFull }) {
+      const room = joinRoom({ appId: 'github.com/gdiet/xchess', identity: 'none', maxUsers: 2 }, name)
+      const chat = room.makeAction('chat')
+      room.onPeerJoin(onJoin)
+      room.onPeerLeave(onLeave)
+      room.onError(error => {
+        console.warn(error)
+        if (error.code === 'room-full' && Object.keys(room.getPeers()).length === 0) onFull()
+      })
+      chat.onMessage(text => onText(String(text)))
+      return text => chat.send(text)
+    }
+
+    const get = id => document.getElementById(id)
+    let send
+
+    function log(line) {
+      const div = document.createElement('div')
+      div.textContent = line
+      get('log').append(div)
+      div.scrollIntoView({ block: 'nearest' })
+    }
+
+    function setConnected(connected, status) {
+      get('status').textContent = status
+      get('text').disabled = get('send').disabled = !connected
+      if (connected) get('text').focus()
+    }
+
+    get('join').onsubmit = event => {
+      event.preventDefault()
+      const name = get('name').value
+      for (const element of get('join').elements) element.disabled = true
+      setConnected(false, `Waiting for the other browser. It must connect with the same game name "${name}".`)
+      send = connect(name, {
+        onJoin: () => setConnected(true, 'Connected.'),
+        onLeave: () => setConnected(false, 'The other browser has left. Waiting for it to come back.'),
+        onText: text => log(`Other: ${text}`),
+        onFull: () => setConnected(false, 'Two browsers are already connected with this game name. Reload to try another one.')
+      })
+    }
+
+    get('chat').onsubmit = async event => {
+      event.preventDefault()
+      const text = get('text').value
+      get('text').value = ''
+      try {
+        await send(text)
+        log(`Me: ${text}`)
+      } catch (error) {
+        console.error(error)
+        log(`Not sent: ${text}`)
+      }
+    }
+
+    get('name').value = new URLSearchParams(location.search).get('name') ?? 'game'
+    get('status').textContent = 'Not connected.'
+  </script>
+</body>
+</html>
