@@ -2,244 +2,84 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>xChess WebRTC chat</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    body { background-color: lightgray; max-width: 50em; margin-left: auto; margin-right: auto; padding: 0 1em; font-size: 20px }
-    button, input { font-size: 20px }
-    .pending { color: gray }
-    #log { background-color: white; height: 50vh; overflow-y: auto; padding: 0.5em; overflow-wrap: anywhere }
-  </style>
+  <title>xChess</title>
+  <link rel="icon" type="image/svg+xml" href="pieces/wK.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 </head>
 <body>
-  <form id="join">
-    <p><input id="name" required> <label for="name">Game name</label> <button id="connect">Connect</button></p>
-  </form>
-  <p id="status" role="status">Loading ... If this text does not change, this app does not run scripts or the Trystero library could not be loaded.</p>
-  <ul id="steps"></ul>
-  <div id="log" role="log"></div>
-  <form id="chat">
-    <p><input id="text" aria-label="Message" autocomplete="off" required disabled> <button id="send" disabled>Send</button></p>
-  </form>
-  <p>Version 4</p>
+  <main id="create" hidden>
+    <h1>xChess</h1>
+    <p>Chess without taking turns, for two players. The browsers talk directly to each other.</p>
+    <form id="settings">
+      <fieldset>
+        <legend>Your color</legend>
+        <label><input type="radio" name="color" value="white" checked> White</label>
+        <label><input type="radio" name="color" value="black"> Black</label>
+      </fieldset>
+      <fieldset>
+        <legend>Speed</legend>
+        <p><button type="button" id="fast">Fast</button> <button type="button" id="slow">Slow</button></p>
+        <p>
+          <label for="turn">A turn takes</label>
+          <input id="turn" type="number" step="any" min="0" required>
+          <select id="unit" aria-label="Unit of time">
+            <option value="1">milliseconds</option>
+            <option value="1000">seconds</option>
+            <option value="60000">minutes</option>
+            <option value="3600000">hours</option>
+            <option value="86400000">days</option>
+          </select>
+        </p>
+        <p>
+          <label for="freeze">After moving, a piece is frozen for</label>
+          <input id="freeze" type="number" min="1" max="1000" required> turns
+        </p>
+        <p>
+          <label for="cutoff">Plans close before the turn by</label>
+          <input id="cutoff" type="number" min="0" max="5000" required> milliseconds
+        </p>
+        <p class="hint">With a slow connection, let plans close earlier.</p>
+      </fieldset>
+      <p><button class="primary">Create game</button></p>
+    </form>
+    <h2>How to play</h2>
+    <ul>
+      <li>Drag a piece to plan its move. All pieces with a plan move in every turn, as far as they can.</li>
+      <li>After moving, a piece is frozen for some time. You can already plan its next move.</li>
+      <li>A blocked plan stays until the way is free. Drag the piece back to its own square to remove the plan.</li>
+      <li>A rook, bishop or queen captures the first enemy piece on its way.</li>
+      <li>There is no check, no castling and no en passant. Pawns become queens.</li>
+      <li>Whoever captures the king wins. If both kings fall in the same turn, it is a draw.</li>
+    </ul>
+    <footer>
+      <p>
+        <a href="https://github.com/gdiet/xchess/tree/webrtc">Source code</a>, MIT license.
+        Pieces: Celtic by <a href="https://github.com/maurimo/chess-art">Maurizio Monge</a>, <a href="pieces/LICENSE.txt">MIT license</a>.
+        <a href="licenses.txt">Licenses of the libraries</a>.
+      </p>
+      <p>Version <span id="version"></span></p>
+    </footer>
+  </main>
 
-  <script type="module">
-    // Trystero introduces the two browsers to each other using public Nostr relays.
-    // Messages then travel directly between the browsers.
-    import { createUserIdentity, exportUserIdentity, getRelaySockets, importUserIdentity, joinRoom, setRelayConnectivity } from 'https://esm.run/trystero@0.27.0'
-
-    const get = id => document.getElementById(id)
-
-    // Session storage survives reloading the page, but is not shared between tabs.
-    function load(key) {
-      try { return JSON.parse(sessionStorage.getItem(key)) } catch { return null }
-    }
-    function save(key, value) {
-      try { sessionStorage.setItem(key, JSON.stringify(value)) } catch (error) { console.warn(error) }
-    }
-
-    // The only code that knows how browsers find each other. To use another
-    // signaling service, replace this function and the import above.
-    // Reports each step of connecting with onStep(step, state).
-    // Returns send(data) and check(), which reconnects if the connection is broken.
-    function connect(name, { onJoin, onLeave, onData, onFull, onStep }) {
-      let room, chat, checking = false
-      const isConnected = () => Object.keys(room.getPeers()).length > 0
-
-      // With the same identity after reconnecting, the other browser does not mistake this one for a third.
-      async function identity() {
-        const stored = load('identity')
-        if (stored) return importUserIdentity(stored)
-        const created = await createUserIdentity()
-        save('identity', exportUserIdentity(created))
-        return created
-      }
-
-      function join() {
-        onStep('Relay servers', 'connecting ...')
-        onStep('Own public address', 'searching ...')
-        onStep('Other browser', 'not found yet')
-        onStep('Direct connection', 'not started')
-
-        // Trystero creates its connections with this class, so the steps can be observed here.
-        class ObservedConnection extends RTCPeerConnection {
-          constructor(config) {
-            super(config)
-            this.addEventListener('icecandidate', ({ candidate }) => {
-              if (candidate?.candidate.includes(' typ srflx')) onStep('Own public address', 'found')
-            })
-            this.addEventListener('iceconnectionstatechange', () => {
-              if (joined === room && this.remoteDescription && !isConnected())
-                onStep('Direct connection', this.iceConnectionState)
-            })
-          }
-          setRemoteDescription(description) {
-            if (joined === room && !isConnected()) {
-              onStep('Other browser', 'found')
-              onStep('Direct connection', 'trying ...')
-            }
-            return super.setRemoteDescription(description)
-          }
-        }
-
-        const joined = room = joinRoom({
-          appId: 'github.com/gdiet/xchess', identity, maxUsers: 2, rtcPolyfill: ObservedConnection
-        }, name)
-        chat = room.makeAction('chat')
-        chat.onMessage(data => { if (joined === room) onData(data) })
-        room.onPeerJoin(() => {
-          if (joined !== room) return
-          onStep('Other browser', 'found')
-          onStep('Direct connection', 'connected')
-          onJoin()
-        })
-        room.onPeerLeave(() => {
-          if (joined !== room || isConnected()) return
-          onStep('Other browser', 'has left')
-          onStep('Direct connection', 'closed')
-          onLeave()
-        })
-        room.onError(error => {
-          if (joined !== room) return
-          console.warn(error)
-          if (error.code === 'peer-connect-failed') {
-            // After a reconnect, an older attempt can still fail while the new connection works.
-            if (!isConnected()) onStep('Direct connection', 'failed, probably blocked by one of the networks')
-          } else if (error.code !== 'room-full') onStep('Last error', `${error.code}: ${error.message}`)
-          if (error.code === 'room-full' && !isConnected()) onFull()
-        })
-      }
-
-      async function isAlive() {
-        const [peer] = Object.keys(room.getPeers())
-        if (!peer) return false
-        const timeout = new Promise(resolve => setTimeout(resolve, 3000, false))
-        return Promise.race([timeout, room.ping(peer).then(() => true, () => false)])
-      }
-
-      async function check() {
-        if (checking) return
-        checking = true
-        try {
-          if (await isAlive()) return
-          onLeave()
-          await room.leave()
-          // Sockets may look open but be dead after a pause, so open new ones.
-          setRelayConnectivity('offline')
-          setRelayConnectivity('auto')
-          join()
-        } finally {
-          checking = false
-        }
-      }
-
-      join()
-      setInterval(() => {
-        const sockets = Object.values(getRelaySockets())
-        const open = sockets.filter(socket => socket.readyState === WebSocket.OPEN).length
-        onStep('Relay servers', `${open} of ${sockets.length} reached`)
-      }, 1000)
-      return { send: data => chat.send(data), check }
-    }
-
-    const steps = {}
-    function showStep(step, state) {
-      if (!steps[step]) {
-        steps[step] = document.createElement('li')
-        get('steps').append(steps[step])
-      }
-      steps[step].textContent = `${step}: ${state}`
-    }
-
-    let started = false
-    function start(name) {
-      started = true
-      const storageKey = `chat:${name}`
-      // log: all messages. Own ones are numbered 1, 2, 3 ... in seq.
-      // acked: the last own message that the other browser has confirmed.
-      // seen: the last message received, by id of the sending browser.
-      const state = load(storageKey) ?? { id: crypto.randomUUID(), log: [], acked: 0, seen: {} }
-      const isPending = message => message.own && message.seq > state.acked
-
-      function update() {
-        save(storageKey, state)
-        get('log').replaceChildren(...state.log.map(message => {
-          const div = document.createElement('div')
-          div.textContent = `${message.own ? 'Me' : 'Other'}: ${message.text}`
-          if (isPending(message)) {
-            div.className = 'pending'
-            div.textContent += ' (not delivered yet)'
-          }
-          return div
-        }))
-        get('log').scrollTop = get('log').scrollHeight
-      }
-
-      function transmit(data) {
-        connection.send(data).catch(error => console.warn(error))
-      }
-
-      // Always sends everything that is not confirmed, so nothing is lost when the
-      // connection breaks. The receiver skips what it has already seen.
-      function sendPending() {
-        const messages = state.log.filter(isPending).map(({ seq, text }) => ({ seq, text }))
-        if (messages.length > 0) transmit({ from: state.id, messages })
-      }
-
-      function receive({ from, messages, ack }) {
-        if (ack) state.acked = Math.max(state.acked, ack)
-        if (messages) {
-          for (const { seq, text } of messages) {
-            if (seq <= (state.seen[from] ?? 0)) continue
-            state.seen[from] = seq
-            state.log.push({ own: false, text: String(text) })
-          }
-        }
-        update()
-        if (messages) transmit({ ack: state.seen[from] })
-      }
-
-      const setStatus = text => { get('status').textContent = text }
-
-      save('connected', name)
-      get('name').value = name
-      get('name').disabled = true
-      get('connect').textContent = 'Disconnect'
-      get('text').disabled = get('send').disabled = false
-      setStatus(`Waiting for the other browser. It must connect with the same game name "${name}".`)
-      update()
-
-      const connection = connect(name, {
-        onStep: showStep,
-        onJoin: () => { setStatus('Connected.'); sendPending() },
-        onLeave: () => setStatus('Connection lost. Reconnecting as soon as the other browser is reachable.'),
-        onFull: () => setStatus('Two browsers are already connected with this game name. Disconnect to try another one.'),
-        onData: receive
-      })
-
-      get('chat').onsubmit = event => {
-        event.preventDefault()
-        state.log.push({ own: true, seq: state.log.filter(message => message.own).length + 1, text: get('text').value })
-        get('text').value = ''
-        update()
-        sendPending()
-      }
-
-      // Mobile browsers pause pages in the background, which breaks connections.
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) connection.check() })
-      addEventListener('online', () => connection.check())
-    }
-
-    get('join').onsubmit = event => {
-      event.preventDefault()
-      if (!started) return start(get('name').value)
-      save('connected', null)
-      location.reload()
-    }
-
-    get('name').value = new URLSearchParams(location.search).get('name') ?? 'game'
-    get('status').textContent = 'Not connected.'
-    if (load('connected') !== null) start(load('connected'))
-  </script>
+  <main id="game" hidden>
+    <header>
+      <p id="status" role="status"></p>
+      <p id="detail"></p>
+    </header>
+    <div id="board"></div>
+    <div id="controls">
+      <button id="button" class="primary"></button>
+      <div id="invite" hidden>
+        <input id="link" readonly aria-label="Link to this game">
+        <button id="share">Copy link</button>
+      </div>
+      <details>
+        <summary>Connection</summary>
+        <ul id="steps"></ul>
+        <p><a href="./">New game</a></p>
+      </details>
+    </div>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
