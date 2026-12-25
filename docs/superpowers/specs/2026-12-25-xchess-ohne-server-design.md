@@ -148,6 +148,8 @@ Stufe 1 ist fertig, wenn zwei Leute auf zwei Geräten in verschiedenen Netzen ei
 
 **Stufe 3: Zuschauen.** Beobachter, die das Spiel untereinander weiterreichen, und das große Brett.
 
+**Später möglich:** Ein zweiter Figurensatz zur Auswahl, der bekannte Satz von Cburnett von Wikimedia. Er soll wahlweise unter BSD stehen, das ist vor dem Einbau am Original zu prüfen.
+
 ## Grenzen
 
 - **Schummeln:** Ein absichtlich veränderter Browser könnte gegnerische Pläne vorab lesen. Das wird wie 2022 in Kauf genommen.
