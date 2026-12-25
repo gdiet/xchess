@@ -59,8 +59,8 @@ Diese Punkte sind angenommen. „2022“ meint den Stand in `main`, „2025“ d
 - **Bauern:** Schräg ziehen sie nur, wenn dort ein Gegner steht, geradeaus nur auf freie Felder. Sonst wartet auch ihr Plan.
 - **Planen:** Annehmen lässt sich nur, was zur Gangart der Figur passt. Figuren im Weg spielen beim Planen keine Rolle: Ein Läufer kann vier Felder weit planen, auch wenn schon auf dem ersten eine Figur steht. Eingefrorene Figuren kann man vorausplanen. Ein neuer Plan für dieselbe Figur ersetzt den alten.
 - **Nummern:** 1 bis 8 ist die Grundreihe von a nach h, 9 bis 16 sind die Bauern von a nach h. So tragen gleiche Figuren auf beiden Seiten dieselbe Nummer.
-- **Einfrierdauer:** Bei Einfrierdauer 25 kann eine Figur 25 Spielzüge nach ihrem Zug wieder ziehen, bei 200 ms also nach 5 s.
-- **Voreinstellungen:** Schnell mit 200 ms und 25 Spielzügen, langsam mit 20 s und 2 Spielzügen. Der Planungsschluss liegt bei beiden 200 ms vor dem Spielzug. Alle drei Werte sind beim Anlegen frei änderbar. Ein Spielzug darf bis zu einer Woche dauern, dann bestimmt meist der Fertig-Knopf das Tempo.
+- **Einfrierdauer:** Bei Einfrierdauer 25 setzt eine Figur nach ihrem Zug 25 ganze Spielzüge aus, bei 200 ms also 5 s. Bei 0 friert sie nicht ein und kann in jedem Spielzug ziehen.
+- **Voreinstellungen:** Schnell mit 200 ms und 25 Spielzügen, langsam mit 20 s und 1 Spielzug. Der Planungsschluss liegt bei beiden 200 ms vor dem Spielzug. Alle drei Werte sind beim Anlegen frei änderbar. Ein Spielzug darf bis zu einer Woche dauern, dann bestimmt meist der Fertig-Knopf das Tempo.
 - **Start:** Der Knopf zählt, sobald beide Farben besetzt sind. Kommt vor dem Start noch ein Spieler dazu, muss auch er drücken.
 - **Pause-Knopf:** Jeder Spieler kann pausieren. Die Pause gilt für alle ab demselben Spielzug. Weiter geht es wie beim Start, wenn alle „Fertig“ gedrückt haben.
 - **Sichtbarkeit:** Gegner und Beobachter sehen Pläne nicht, nur ausgeführte Züge.

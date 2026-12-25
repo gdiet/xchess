@@ -146,10 +146,11 @@ describe('pawns', () => {
   })
 })
 
-test('a piece can move again exactly freezeTurns turns later', () => {
-  const planned = play(board('wR1a1'), [['a1a2'], ['a2a3'], []], 3)
-  expect(show(planned)).toBe('wRa2')
-  expect(show(play(planned, [[]], 3))).toBe('wRa3')
+test.each([0, 1, 3])('a piece sits out %i turns after moving', freeze => {
+  const moved = play(board('wR1a1'), [['a1a2']], freeze)
+  const waiting = freeze > 0 ? play(moved, [['a2a3'], ...Array(freeze - 1).fill([])], freeze) : moved
+  expect(show(waiting)).toBe('wRa2')
+  expect(show(play(waiting, [freeze > 0 ? [] : ['a2a3']], freeze))).toBe('wRa3')
 })
 
 test('a change is void if the piece has moved since', () => {

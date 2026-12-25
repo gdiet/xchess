@@ -92,6 +92,7 @@ function destination(piece: Piece, to: Square, pieceAt: (square: Square) => Piec
 /**
  * Plays one turn: first the changes are applied to the plans, then the pieces move one by one.
  * Blocked pieces get another try as long as at least one piece has moved.
+ * A piece that has moved sits out the next freezeTurns turns.
  */
 export function playTurn(state: State, changes: readonly Change[], freezeTurns: number): State {
   const turn = state.turn + 1
@@ -119,7 +120,7 @@ export function playTurn(state: State, changes: readonly Change[], freezeTurns: 
       const captured = pieceAt(to)
       if (captured) pieces.delete(captured.id)
       const promoted = piece.type === 'P' && (to[1] === 0 || to[1] === SIZE - 1)
-      pieces.set(id, { ...piece, at: to, type: promoted ? 'Q' : piece.type, plan: null, movableFrom: turn + freezeTurns })
+      pieces.set(id, { ...piece, at: to, type: promoted ? 'Q' : piece.type, plan: null, movableFrom: turn + freezeTurns + 1 })
       moved = true
     }
   } while (moved)

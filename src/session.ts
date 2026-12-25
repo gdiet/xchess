@@ -9,7 +9,7 @@ import { canPlan, other, playTurn, same, type Change, type Color, type Piece, ty
 
 export interface Settings {
   readonly turnMs: number
-  /** Number of turns a piece is frozen after moving. */
+  /** Number of turns a piece sits out after moving, 0 or more. */
   readonly freezeTurns: number
   /** Plans for a turn are closed this long before the turn. */
   readonly cutoffMs: number
@@ -60,7 +60,7 @@ export interface Environment {
 }
 
 /** Raise this when browsers with different versions can not play with each other. */
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
 /** In turns at least this long, players can end the turn early. In shorter ones, they can pause. */
 export const LONG_TURN_MS = 5000
 const LOST_AFTER_MS = 2000

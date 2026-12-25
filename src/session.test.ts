@@ -3,7 +3,7 @@ import { canPlan, initialState, type Color, type Square, type State } from './ru
 import { Session, type Message, type Saved, type Settings } from './session'
 
 const FAST: Settings = { turnMs: 200, freezeTurns: 25, cutoffMs: 200 }
-const SLOW: Settings = { turnMs: 20_000, freezeTurns: 2, cutoffMs: 200 }
+const SLOW: Settings = { turnMs: 20_000, freezeTurns: 1, cutoffMs: 200 }
 const WEEK_MS = 7 * 24 * 3600 * 1000
 
 /** Two browsers with clocks that differ, and a network with delay, in virtual time. */

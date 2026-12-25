@@ -60,7 +60,7 @@ function showCreate(): void {
   get('create').hidden = false
   get('version').textContent = __VERSION__
   get('fast').onclick = () => fill(200, 1, 25, 200)
-  get('slow').onclick = () => fill(20, 1000, 2, 200)
+  get('slow').onclick = () => fill(20, 1000, 1, 200)
   fill(200, 1, 25, 200)
 
   const turnMs = () => Math.round(input('turn').valueAsNumber * Number(get<HTMLSelectElement>('unit').value))

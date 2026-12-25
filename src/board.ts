@@ -69,8 +69,8 @@ export class Board {
       }
       shown.group.style.transform = `translate(${x}px, ${y}px)`
       if (shown.image.getAttribute('href') !== imageOf(piece)) shown.image.setAttribute('href', imageOf(piece))
-      const frozen = Math.max(0, piece.movableFrom - state.turn - 1) / freezeTurns
-      shown.frost.style.transform = `scale(${frozen > 0 ? 0.2 + 0.35 * frozen : 0})`
+      const frozenTurns = piece.movableFrom - state.turn - 1
+      shown.frost.style.transform = `scale(${frozenTurns > 0 ? 0.2 + 0.35 * frozenTurns / freezeTurns : 0})`
 
       const plan = piece.color === color ? planOf(piece) : null
       if (plan) this.#arrow([x, y], this.#place(plan))
