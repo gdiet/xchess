@@ -1,50 +1,49 @@
 import './style.css'
 import { Board } from './board'
-import { connect, type Connection } from './connection'
-import { initialState, type Color } from './rules'
-import { Session, type Saved, type Settings } from './session'
+import { connect, MAX_BROWSERS, type Connection } from './connection'
+import { initialState } from './rules'
+import { Session, type Saved, type Settings, type Side } from './session'
 
 declare const __VERSION__: string
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const input = (id: string) => get<HTMLInputElement>(id)
 
-// ---- Saved games, one per game and color ----
+// ---- Saved games ----
 
-const storageKey = (gameId: string, color: Color) => `xchess:${gameId}:${color}`
+// Several tabs of the same browser can take part in the same game. Each one has a seat of its own to save the game.
+const storageKey = (gameId: string, seat: number) => `xchess:${gameId}:${seat}`
 
-function load(gameId: string, color: Color): Saved | null {
-  try { return JSON.parse(localStorage.getItem(storageKey(gameId, color)) ?? 'null') } catch { return null }
+function load(gameId: string, seat: number): Saved | null {
+  try { return JSON.parse(localStorage.getItem(storageKey(gameId, seat)) ?? 'null') } catch { return null }
 }
 
-function store(gameId: string, saved: Saved): void {
-  try {
-    localStorage.setItem(storageKey(gameId, saved.color), JSON.stringify(saved))
-    sessionStorage.setItem(`xchess:${gameId}`, saved.color)
-  } catch (error) { console.warn(error) }
+function store(gameId: string, seat: number, saved: Saved): void {
+  try { localStorage.setItem(storageKey(gameId, seat), JSON.stringify(saved)) } catch (error) { console.warn(error) }
 }
 
-/**
- * Reserves a color of a game for this tab. So a second tab in the same browser becomes the opponent.
- * Waits a moment for the lock, because after reloading, the old page may still hold it.
- */
-async function claim(gameId: string, color: Color, waitMs: number): Promise<boolean> {
+/** Reserves a seat for this tab. Waits a moment for the lock, because after reloading, the old page may still hold it. */
+async function claim(gameId: string, seat: number, waitMs: number): Promise<boolean> {
   if (!navigator.locks) return true
   return new Promise(resolve => {
-    navigator.locks.request(storageKey(gameId, color), { signal: AbortSignal.timeout(waitMs) }, () => {
+    navigator.locks.request(storageKey(gameId, seat), { signal: AbortSignal.timeout(waitMs) }, () => {
       resolve(true)
       return new Promise(() => {}) // Held until the page is closed.
     }).catch(() => resolve(false))
   })
 }
 
-async function findSaved(gameId: string): Promise<Saved | null> {
-  const last = sessionStorage.getItem(`xchess:${gameId}`)
-  for (const color of last === 'black' ? ['black', 'white'] as const : ['white', 'black'] as const) {
-    const saved = load(gameId, color)
-    if (saved && await claim(gameId, color, color === last ? 1500 : 200)) return saved
+/** Finds a seat, after reloading the same one as before. */
+async function findSeat(gameId: string): Promise<number> {
+  const remembered = sessionStorage.getItem(`xchess:${gameId}`)
+  const last = /^\d+$/.test(remembered ?? '') ? Number(remembered) : -1
+  let seat = last
+  if (last < 0 || !await claim(gameId, last, 1500)) {
+    seat = 0
+    while (seat === last || !await claim(gameId, seat, 200)) seat++
   }
-  return null
+  sessionStorage.setItem(`xchess:${gameId}`, String(seat))
+  return seat
 }
 
 // ---- Creating a game ----
@@ -70,12 +69,11 @@ function showCreate(): void {
   }
   get('settings').onsubmit = event => {
     event.preventDefault()
-    const color = document.querySelector<HTMLInputElement>('input[name=color]:checked')!.value as Color
     const settings: Settings = {
       turnMs: turnMs(), freezeTurns: input('freeze').valueAsNumber, cutoffMs: input('cutoff').valueAsNumber
     }
     const gameId = [...crypto.getRandomValues(new Uint8Array(10))].map(byte => (byte % 36).toString(36)).join('')
-    store(gameId, { settings, color, state: initialState(), remainingMs: settings.turnMs, pending: [] })
+    store(gameId, 0, { settings, side: null, state: initialState(), remainingMs: settings.turnMs, pending: [] })
     location.hash = gameId // Reloads the page, see below.
   }
 }
@@ -89,28 +87,28 @@ function duration(ms: number): string {
 }
 
 const PROBLEMS = {
-  'version': 'The two browsers have different versions of xChess. Reload the page in both.',
-  'unknown game': 'This game is not known here. It needs a player who has it.',
-  'same color': 'Both browsers have the same color in this game. Open the link in only one of them.'
+  'version': 'Some browsers have another version of xChess. Reload the page in all of them.',
+  'unknown game': 'This game is not known here. It needs somebody who has played it.'
 }
+
+const SIDES: readonly { id: string, side: Side, name: string }[] = [
+  { id: 'white', side: 'white', name: 'White' }, { id: 'black', side: 'black', name: 'Black' }, { id: 'watch', side: null, name: 'Watch' }
+]
 
 async function showGame(gameId: string): Promise<void> {
   get('game').hidden = false
   const button = get<HTMLButtonElement>('button')
   let connection: Connection | null = null
   let full = false
-  let claimed = false
 
-  const saved = await findSaved(gameId)
-  claimed = saved !== null
+  const seat = await findSeat(gameId)
   const session = new Session({
     now: () => Date.now(),
-    send: message => connection?.send(message),
-    save: saved => {
-      if (!claimed) { claimed = true; void claim(gameId, saved.color, 200) }
-      store(gameId, saved)
-    }
-  }, saved)
+    send: (message, peer) => connection?.send(message, peer),
+    save: saved => store(gameId, seat, saved)
+  }, load(gameId, seat))
+  /** Who has not chosen yet is treated like somebody who watches. */
+  let chosen = session.side !== null
 
   const board = new Board(get('board'), (piece, to) => { session.plan(piece, to); render() })
   button.onclick = () => {
@@ -118,8 +116,15 @@ async function showGame(gameId: string): Promise<void> {
     else session.press()
     render()
   }
+  for (const { id, side } of SIDES) {
+    get(id).onclick = () => {
+      if (session.choose(side)) chosen = true
+      render()
+    }
+  }
+  input('plans').onchange = () => render()
 
-  // The link for the other player.
+  // The link for the others.
   input('link').value = location.href
   input('link').onfocus = () => input('link').select()
   const canShare = typeof navigator.share === 'function'
@@ -133,57 +138,81 @@ async function showGame(gameId: string): Promise<void> {
   }
 
   function texts(): { status: string, detail?: string, button?: string } {
-    const { saved, phase } = session
+    const { saved, phase, side } = session
     if (session.problem) return { status: PROBLEMS[session.problem] }
     if (saved?.state.result) {
       const { result } = saved.state
-      return { status: result === 'draw' ? 'A draw: both kings are captured.' : result === saved.color ? 'You win!' : 'You lose.', button: 'New game' }
+      const winner = result === 'white' ? 'White wins.' : 'Black wins.'
+      const status = result === 'draw' ? 'A draw: both kings are captured.' : !side ? winner : result === side ? 'You win!' : 'You lose.'
+      return { status, button: 'New game' }
     }
-    if (phase === 'syncing') return { status: 'Connecting to the other player ...' }
+    if (full && phase === 'alone') return { status: `This game is full, ${MAX_BROWSERS} browsers are already connected.` }
+    if (phase === 'syncing') return { status: 'Loading the game ...' }
+    if (!saved) return { status: 'Looking for the others ...', detail: 'Somebody must have the game open.' }
+    if (!chosen) return { status: 'Choose White, Black, or Watch.', detail: phase === 'alone' ? 'Send the link to the others and keep this page open.' : undefined }
+    const started = saved.state.turn > 0
     if (phase === 'alone') {
-      if (full) return { status: 'Two players are already connected in this game.' }
-      if (!saved) return { status: 'Looking for the other player ...', detail: 'The other player must have the game open.' }
-      return saved.state.turn > 0
-        ? { status: 'Paused, the other player is away.', detail: 'The game goes on with the same link.' }
-        : { status: 'Waiting for the other player.', detail: 'Send this link and keep this page open.' }
+      return started
+        ? { status: 'Paused, nobody else is here.', detail: 'The game goes on with the same link.' }
+        : { status: 'Waiting for the others.', detail: 'Send them the link and keep this page open.' }
     }
+    if (phase === 'waiting') {
+      const missing = [session.count('white') === 0 && 'White', session.count('black') === 0 && 'Black'].filter(name => name)
+      return { status: `${started ? 'Paused. ' : ''}${missing.join(' and ')} ${missing.length > 1 ? 'have' : 'has'} no player.`, detail: 'Each color needs at least one.' }
+    }
+    const readyCount = `${session.readyCount} of ${session.playerCount} players are ready.`
     if (phase === 'paused') {
-      const what = saved!.state.turn > 0 ? 'Paused.' : 'Both players are here.'
-      return session.ready
-        ? { status: what, detail: 'Waiting until the other player is ready, too.', button: 'Ready' }
-        : { status: what, detail: session.peerReady ? 'The other player is ready.' : 'It goes on when both are ready.', button: 'Ready' }
+      return {
+        status: started ? 'Paused.' : 'Everybody ready?',
+        detail: session.split ? 'Some browsers have no direct connection to each other yet.' : readyCount,
+        button: side ? 'Ready' : undefined
+      }
     }
+    if (!session.isLongTurn) return { status: 'Playing', button: side ? 'Pause' : undefined }
     const wait = session.msUntilTurn
-    if (!session.isLongTurn) return { status: session.pausing ? 'Pausing ...' : 'Playing', button: 'Pause' }
     return {
-      status: wait > 0 ? `Next turn in ${duration(wait)}` : 'Waiting for the other browser ...',
-      detail: session.done ? 'Waiting until the other player is ready, too.' : session.peerDone ? 'The other player is ready.' : 'Press Ready when you have finished planning.',
-      button: 'Ready'
+      status: wait > 0 ? `Next turn in ${duration(wait)}` : 'Waiting for the other browsers ...',
+      detail: side ? readyCount : undefined,
+      button: side ? 'Ready' : undefined
     }
   }
 
   let shown = ''
   function render(): void {
-    const { saved } = session
+    const { saved, side, phase } = session
     const text = texts()
-    const latency = session.latencyMs === null ? '' : `Delay between the browsers: about ${Math.max(10, Math.round(session.latencyMs / 10) * 10)} ms`
-    const key = JSON.stringify([text, latency, saved?.state.turn, saved?.pending, session.ready, session.done, session.pausing, session.phase])
+    const latency = session.latencyMs === null ? '' : `Slowest connection: about ${Math.max(10, Math.round(session.latencyMs / 10) * 10)} ms`
+    const counts = SIDES.map(({ side }) => session.count(side))
+    const showPlans = input('plans').checked
+    const key = JSON.stringify([text, latency, saved?.state.turn, saved?.pending, session.ready, session.done, phase, side, chosen, counts, showPlans])
     if (key === shown) return
     shown = key
-    get('status').textContent = `${saved ? `${saved.color === 'white' ? 'White' : 'Black'} · ` : ''}${text.status}`
+    get('status').textContent = `${side === 'white' ? 'White · ' : side === 'black' ? 'Black · ' : chosen ? 'Watching · ' : ''}${text.status}`
     get('detail').textContent = text.detail ?? latency
     button.hidden = !text.button
     button.textContent = text.button ?? ''
-    button.disabled = session.phase === 'running' ? session.done || session.pausing : session.phase === 'paused' && session.ready
-    get('invite').hidden = !(session.phase === 'alone' && saved && !saved.state.result)
-    if (saved) board.show({ state: saved.state, color: saved.color, freezeTurns: saved.settings.freezeTurns, planOf: piece => session.planOf(piece) })
+    button.disabled = session.ready || session.done
+    SIDES.forEach(({ id, side: choice, name }, i) => {
+      const element = get<HTMLButtonElement>(id)
+      element.textContent = `${name} · ${counts[i]}`
+      element.setAttribute('aria-pressed', String(chosen && side === choice))
+      element.disabled = phase === 'over' || (phase === 'running' && side !== null)
+    })
+    get('invite').hidden = phase === 'running' || phase === 'over'
+    get('show-plans').hidden = !saved || !chosen || side !== null || phase === 'over'
+    if (saved) {
+      board.show({
+        state: saved.state, color: side, freezeTurns: saved.settings.freezeTurns,
+        planOf: piece => piece.color === side || (side === null && showPlans) ? session.planOf(piece) : null
+      })
+    }
   }
 
   const steps = new Map<string, HTMLElement>()
   connection = connect(gameId, {
-    onJoin: () => { full = false; session.connected() },
-    onLeave: () => session.disconnected(),
-    onMessage: message => session.receive(message),
+    onJoin: peer => { full = false; session.connected(peer) },
+    onLeave: peer => session.disconnected(peer),
+    onMessage: (message, peer) => session.receive(message, peer),
     onFull: () => { full = true; setTimeout(check, 5000) },
     onStep: (step, state) => {
       if (!steps.has(step)) steps.set(step, get('steps').appendChild(document.createElement('li')))
@@ -195,7 +224,7 @@ async function showGame(gameId: string): Promise<void> {
   // Mobile browsers pause pages in the background, which breaks connections.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check() })
   addEventListener('online', check)
-  setInterval(() => { if (session.linked && session.silent) check() }, 3000)
+  setInterval(() => { if (session.silent) check() }, 3000)
   setInterval(() => { session.tick(); render() }, 20)
   render()
 }

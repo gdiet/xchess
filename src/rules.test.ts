@@ -14,17 +14,17 @@ function board(...pieces: string[]): State {
     pieces: all.map((text): Piece => {
       const [, c, type, num, at] = /^([wb])([KQRBNP])(\d+)(..)$/.exec(text)!
       const color: Color = c === 'w' ? 'white' : 'black'
-      return { id: `${color}${num}`, color, num: Number(num), type: type as PieceType, at: square(at!), movableFrom: 1, plan: null }
+      return { id: `${color}${num}`, color, num: Number(num), type: type as PieceType, at: square(at!), movableFrom: 1, plan: null, stamp: 0 }
     })
   }
 }
 
 /** Plays turns, each with moves like "a2a4". A move to the square itself removes the plan. */
 function play(state: State, turns: string[][], freeze = 3): State {
-  return turns.reduce((current, moves) => playTurn(current, moves.map((move): Change => {
+  return turns.reduce((current, moves) => playTurn(current, moves.map((move, i): Change => {
     const from = square(move.slice(0, 2)), to = square(move.slice(2))
     const piece = current.pieces.find(p => name(p.at) === name(from))!
-    return { piece: piece.id, from, to: name(from) === name(to) ? null : to }
+    return { piece: piece.id, from, to: name(from) === name(to) ? null : to, stamp: current.turn + 1 + i / 100 }
   }), freeze), state)
 }
 
@@ -155,7 +155,7 @@ test.each([0, 1, 3])('a piece sits out %i turns after moving', freeze => {
 
 test('a change is void if the piece has moved since', () => {
   const state = play(board('wR1a1'), [['a1a2']])
-  expect(playTurn(state, [{ piece: 'white1', from: square('a1'), to: square('a5') }], 1).pieces[0]!.plan).toBeNull()
+  expect(playTurn(state, [{ piece: 'white1', from: square('a1'), to: square('a5'), stamp: 1 }], 1).pieces[0]!.plan).toBeNull()
 })
 
 describe('end', () => {
@@ -172,4 +172,14 @@ describe('end', () => {
     expect(play(start, [['e4e5', 'e5e4']]).result).toBe('white')
     expect(play(start, [[], ['e4e5', 'e5e4']]).result).toBe('black')
   })
+})
+
+test('of several changes for a piece the latest counts, in any order and also if one comes late', () => {
+  const state = board('wR1a1', 'wP9a2')
+  const change = (to: string | null, stamp: number): Change => ({ piece: 'white1', from: square('a1'), to: to ? square(to) : null, stamp })
+  const planAfter = (...turns: Change[][]) => turns.reduce((current, changes) => playTurn(current, changes, 3), state).pieces[0]!.plan
+  expect(planAfter([change('a4', 1), change('a5', 2)])).toEqual(square('a5'))
+  expect(planAfter([change('a5', 2), change('a4', 1)])).toEqual(square('a5'))
+  expect(planAfter([change('a5', 2)], [change('a4', 1)])).toEqual(square('a5'))
+  expect(planAfter([change(null, 3)], [change('a4', 1)])).toBeNull()
 })

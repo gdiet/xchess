@@ -2,7 +2,7 @@
 
 xchess wird ein Schachspiel ohne abwechselndes Ziehen, das direkt zwischen den Browsern läuft. Alle Browser berechnen aus denselben Plänen dasselbe Ergebnis, und für alle gilt derselbe Planungsschluss. So braucht es keinen Spielserver, und eine langsamere Leitung ist möglichst kein Nachteil.
 
-Der Entwurf ist durchgesehen, gebaut wird zuerst das Spiel zu zweit.
+Der Entwurf ist durchgesehen, gebaut sind das Spiel zu zweit und das Spiel mit bis zu zehn Teilnehmern.
 
 ## Entschieden
 
@@ -62,8 +62,8 @@ Diese Punkte sind angenommen. „2022“ meint den Stand in `main`, „2025“ d
 - **Einfrierdauer:** Bei Einfrierdauer 25 setzt eine Figur nach ihrem Zug 25 ganze Spielzüge aus, bei 200 ms also 5 s. Bei 0 friert sie nicht ein und kann in jedem Spielzug ziehen.
 - **Voreinstellungen:** Schnell mit 200 ms und 25 Spielzügen, langsam mit 20 s und 1 Spielzug. Der Planungsschluss liegt bei beiden 200 ms vor dem Spielzug. Alle drei Werte sind beim Anlegen frei änderbar. Ein Spielzug darf bis zu einer Woche dauern, dann bestimmt meist der Fertig-Knopf das Tempo.
 - **Start:** Der Knopf zählt, sobald beide Farben besetzt sind. Kommt vor dem Start noch ein Spieler dazu, muss auch er drücken.
-- **Pause-Knopf:** Jeder Spieler kann pausieren. Die Pause gilt für alle ab demselben Spielzug. Weiter geht es wie beim Start, wenn alle „Fertig“ gedrückt haben.
-- **Sichtbarkeit:** Gegner und Beobachter sehen Pläne nicht, nur ausgeführte Züge.
+- **Pause-Knopf:** Jeder Spieler kann pausieren. Die Pause gilt für alle ab demselben Spielzug. Weiter geht es wie beim Start, wenn alle „Fertig“ gedrückt haben. Auch wenn während des Spiels ein Spieler dazukommt oder zurückkehrt, pausiert das Spiel. Beobachter kommen und gehen, ohne es aufzuhalten.
+- **Sichtbarkeit:** Gegner sehen Pläne nicht, nur ausgeführte Züge. Beobachter können die Pläne beider Seiten jederzeit ein- und ausblenden.
 - **Fertig-Knopf:** Jeder Spieler meldet sich einzeln fertig, Beobachter zählen nicht. Ändert ein Team danach seinen Plan, muss es neu bestätigen.
 
 ## Oberfläche
@@ -110,7 +110,7 @@ xchess ist ein Spaßspiel, deshalb bleiben die Regeln einfach: kurz warten, dann
 | --- | --- |
 | **Langsame Leitung** | Der eingestellte Planungsschluss gleicht sie aus. Reicht er nicht, wartet das Spiel in jedem Spielzug kurz für alle. Es bleibt also fair, ruckelt aber. Dann legt man ein neues Spiel mit größerem Planungsschluss an. |
 | **Aussetzer** | Fehlt die Meldung eines Spielers, wartet das Spiel für alle. Nach 2 s gilt die Verbindung als verloren, und das Spiel pausiert. |
-| **Ein Spieler ist weg, sein Team noch da** | Auch dann pausiert das Spiel. Vorschlag: Die Übrigen können mit „Fertig“ ohne ihn weiterspielen, der gemeinsame Plan bleibt stehen. |
+| **Ein Spieler ist weg, sein Team noch da** | Auch dann pausiert das Spiel. Die Übrigen können mit „Fertig“ ohne ihn weiterspielen, der gemeinsame Plan bleibt stehen. |
 | **Eine ganze Farbe ist weg** | Das Spiel pausiert, notfalls unbegrenzt. Niemand gewinnt dadurch. |
 | **Jemand kommt zurück** | Er öffnet denselben Link und spielt mit seiner Farbe weiter. Eine freie Farbe kann auch jemand Neues übernehmen. |
 
@@ -144,15 +144,15 @@ Entschieden sind TypeScript und die Veröffentlichung auf GitHub Pages über Git
 
 Stufe 1 ist fertig, wenn zwei Leute auf zwei Geräten in verschiedenen Netzen eine schnelle Partie bis zum Sieg spielen können. Die Regeln werden zusätzlich ohne Netz automatisch getestet.
 
-**Stufe 2: Teams.** Mehrere Spieler pro Farbe, gemeinsamer Plan und Weiterspielen, wenn jemand aus dem Team fehlt.
+**Stufe 2: Teams und Zuschauer.** Bis zu zehn Teilnehmer, alle direkt miteinander verbunden. Mehrere Spieler pro Farbe, gemeinsamer Plan, Weiterspielen, wenn jemand aus dem Team fehlt, und Zuschauer.
 
-**Stufe 3: Zuschauen.** Beobachter, die das Spiel untereinander weiterreichen, und das große Brett.
+**Stufe 3: Viele Zuschauer.** Beliebig viele Beobachter, die das Spiel untereinander weiterreichen, und das große Brett.
 
 **Später möglich:** Ein zweiter Figurensatz zur Auswahl, der bekannte Satz von Cburnett von Wikimedia. Er soll wahlweise unter BSD stehen, das ist vor dem Einbau am Original zu prüfen.
 
 ## Grenzen
 
 - **Schummeln:** Ein absichtlich veränderter Browser könnte gegnerische Pläne vorab lesen. Das wird wie 2022 in Kauf genommen.
-- **Beliebig viele:** Zehn Spieler sollten direkt miteinander verbunden funktionieren, getestet ist das nicht. Viele Beobachter brauchen das Weiterreichen aus Stufe 3.
+- **Beliebig viele:** Bis zu zehn Teilnehmer sind direkt miteinander verbunden, weitere werden abgewiesen. Getestet ist das bisher nur auf einem Rechner, nicht in echten Netzen. Viele Beobachter brauchen das Weiterreichen aus Stufe 3.
 - **Strenge Netze:** Manche Netze verhindern direkte Verbindungen. Dann hilft nur ein fremder Vermittlungsserver (TURN), etwa von metered.ca. Er kommt erst dazu, wenn Tests zeigen, dass er nötig ist.
-- **Handy im Hintergrund:** Wechselt man auf dem iPhone die App, hält iOS die Seite an. Eins gegen eins pausiert das Spiel dann.
+- **Handy im Hintergrund:** Wechselt man auf dem iPhone die App, hält iOS die Seite an. Ist man Spieler, pausiert das Spiel dann.

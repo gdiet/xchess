@@ -4,8 +4,10 @@ import { canPlan, same, SIZE, type Color, type Piece, type Square, type State } 
 
 export interface BoardView {
   readonly state: State
-  readonly color: Color
+  /** The color of the player, or null for somebody who only watches. */
+  readonly color: Color | null
   readonly freezeTurns: number
+  /** The plan to show for a piece, or null. */
   readonly planOf: (piece: Piece) => Square | null
 }
 
@@ -49,7 +51,7 @@ export class Board {
 
   show(view: BoardView): void {
     this.#view = view
-    const { state, color, freezeTurns, planOf } = view
+    const { state, freezeTurns, planOf } = view
     for (const [id, { group }] of this.#shown) {
       if (state.pieces.some(piece => piece.id === id)) continue
       this.#shown.delete(id)
@@ -72,20 +74,21 @@ export class Board {
       const frozenTurns = piece.movableFrom - state.turn - 1
       shown.frost.style.transform = `scale(${frozenTurns > 0 ? 0.2 + 0.35 * frozenTurns / freezeTurns : 0})`
 
-      const plan = piece.color === color ? planOf(piece) : null
-      if (plan) this.#arrow([x, y], this.#place(plan))
+      const plan = planOf(piece)
+      if (plan) this.#arrow([x, y], this.#place(plan), piece.color)
     }
   }
 
-  /** Column and row on the screen, with the own color at the bottom. Also the way back. */
+  /** Column and row on the screen, with the own color at the bottom, or white for watchers. Also the way back. */
   #place([col, row]: Square): Square {
-    return this.#view!.color === 'white' ? [col, SIZE - 1 - row] : [SIZE - 1 - col, row]
+    return this.#view!.color !== 'black' ? [col, SIZE - 1 - row] : [SIZE - 1 - col, row]
   }
 
-  #arrow(from: Square, to: Square): void {
+  #arrow(from: Square, to: Square, color: Color): void {
     const [dx, dy] = [to[0] - from[0], to[1] - from[1]]
     const length = Math.hypot(dx, dy)
     add(this.#arrows, 'path', {
+      class: color,
       transform: `translate(${from[0] + 0.5} ${from[1] + 0.5}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`,
       d: `M.15 -.05H${length - 0.25}V-.17L${length} 0L${length - 0.25} .17V.05H.15Z`
     })
@@ -105,7 +108,7 @@ export class Board {
     if (this.#drag || !this.#view || this.#view.state.result) return
     const square = this.#squareAt(this.#position(event))
     const piece = square && this.#view.state.pieces.find(piece => same(piece.at, square))
-    if (piece?.color !== this.#view.color) return
+    if (!piece || piece.color !== this.#view.color) return
     event.preventDefault()
     this.#svg.setPointerCapture(event.pointerId)
     // On a touch screen, the finger covers the piece, so it is drawn larger.

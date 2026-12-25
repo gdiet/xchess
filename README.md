@@ -1,8 +1,8 @@
 # xChess
 
-Chess without taking turns, for two players. The browsers talk directly to each other, there is no game server.
+Chess without taking turns, for two players or two teams, with up to 10 people including those who watch. The browsers talk directly to each other, there is no game server.
 
-Create a game, send the link to the other player, and press "Ready" in both browsers. The rules are on the start page.
+Create a game, send the link to the others, choose your sides, and press "Ready" in the browsers of all players. The rules are on the start page.
 
 ## Development
 
@@ -16,7 +16,7 @@ npm run build    # static page in dist/
 To try it alone, open the link of a game in a second tab.
 
 - `src/rules.ts`: the rules as pure functions
-- `src/session.ts`: the course of a game between two browsers: turns, pause, lost contact
+- `src/session.ts`: the course of a game between several browsers: turns, shared plans, pause, lost contact
 - `src/connection.ts`: how the browsers find each other, using [Trystero](https://github.com/dmotz/trystero)
 - `src/board.ts`, `src/main.ts`: board and pages
 

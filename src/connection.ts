@@ -1,4 +1,4 @@
-// Trystero introduces the two browsers to each other using public Nostr relays.
+// Trystero introduces the browsers to each other using public Nostr relays.
 // Messages then travel directly between the browsers. This is the only code that
 // knows how browsers find each other.
 
@@ -8,24 +8,27 @@ import {
 import type { Message } from './session'
 
 export interface Handlers {
-  readonly onJoin: () => void
-  readonly onLeave: () => void
-  readonly onMessage: (message: Message) => void
-  /** Two other browsers are already connected. */
+  readonly onJoin: (peer: string) => void
+  readonly onLeave: (peer: string) => void
+  readonly onMessage: (message: Message, peer: string) => void
+  /** There is no room for this browser, MAX_BROWSERS are already connected. */
   readonly onFull: () => void
   /** Reports the state of each step of connecting, to find out where it fails. */
   readonly onStep: (step: string, state: string) => void
 }
 
 export interface Connection {
-  readonly send: (message: Message) => void
-  /** Checks whether the connection works, and connects again if not. */
+  readonly send: (message: Message, peer: string) => void
+  /** Checks whether any connection works, and connects again if not. */
   readonly check: () => Promise<void>
 }
 
+/** Each browser is connected with all others, so there can not be many. */
+export const MAX_BROWSERS = 10
+
 const IDENTITY = 'xchess:identity'
 
-// With the same identity after reconnecting, the other browser does not mistake this one for a third.
+// With the same identity after reconnecting, the other browsers do not mistake this one for another one.
 async function identity() {
   const stored = sessionStorage.getItem(IDENTITY)
   if (stored) return importUserIdentity(JSON.parse(stored))
@@ -36,15 +39,17 @@ async function identity() {
 
 export function connect(gameId: string, { onJoin, onLeave, onMessage, onFull, onStep }: Handlers): Connection {
   let room: ReturnType<typeof joinRoom>
-  let post: (data: string) => Promise<void>
-  let queue = Promise.resolve()
+  let post: (data: string, peer: string) => Promise<void>
+  const queues = new Map<string, Promise<void>>()
   let checking = false
-  const isConnected = () => Object.keys(room.getPeers()).length > 0
+  const peers = () => Object.keys(room.getPeers())
+  const isConnected = () => peers().length > 0
+  const showCount = () => onStep('Other browsers', isConnected() ? `${peers().length} connected` : 'none connected')
 
   function join() {
     onStep('Relay servers', 'connecting ...')
     onStep('Own public address', 'searching ...')
-    onStep('Other browser', 'not found yet')
+    onStep('Other browsers', 'not found yet')
     onStep('Direct connection', 'not started')
     let joined: typeof room | undefined
 
@@ -61,29 +66,31 @@ export function connect(gameId: string, { onJoin, onLeave, onMessage, onFull, on
       }
       override setRemoteDescription(description: RTCSessionDescriptionInit) {
         if (joined === room && !isConnected()) {
-          onStep('Other browser', 'found')
+          onStep('Other browsers', 'found')
           onStep('Direct connection', 'trying ...')
         }
         return super.setRemoteDescription(description)
       }
     }
 
-    joined = room = joinRoom({ appId: 'github.com/gdiet/xchess', identity, maxUsers: 2, rtcPolyfill: ObservedConnection }, `game-${gameId}`)
-    queue = Promise.resolve()
+    joined = room = joinRoom({ appId: 'github.com/gdiet/xchess', identity, maxUsers: MAX_BROWSERS, rtcPolyfill: ObservedConnection }, `game-${gameId}`)
+    queues.clear()
     const action = room.makeAction<string>('game')
-    post = data => action.send(data)
-    action.onMessage(data => { if (joined === room) onMessage(JSON.parse(data)) })
-    room.onPeerJoin(() => {
+    post = (data, peer) => action.send(data, { target: peer })
+    action.onMessage((data, { peerId }) => { if (joined === room) onMessage(JSON.parse(data), peerId) })
+    room.onPeerJoin(({ peerId }) => {
       if (joined !== room) return
-      onStep('Other browser', 'found')
+      showCount()
       onStep('Direct connection', 'connected')
-      onJoin()
+      queues.delete(peerId)
+      onJoin(peerId)
     })
-    room.onPeerLeave(() => {
-      if (joined !== room || isConnected()) return
-      onStep('Other browser', 'has left')
-      onStep('Direct connection', 'closed')
-      onLeave()
+    room.onPeerLeave(({ peerId }) => {
+      if (joined !== room) return
+      showCount()
+      if (!isConnected()) onStep('Direct connection', 'closed')
+      queues.delete(peerId)
+      onLeave(peerId)
     })
     room.onError(error => {
       if (joined !== room) return
@@ -98,10 +105,9 @@ export function connect(gameId: string, { onJoin, onLeave, onMessage, onFull, on
   }
 
   async function isAlive() {
-    const [peer] = Object.keys(room.getPeers())
-    if (!peer) return false
     const timeout = new Promise<boolean>(resolve => setTimeout(resolve, 3000, false))
-    return Promise.race([timeout, room.ping(peer).then(() => true, () => false)])
+    const answers = peers().map(async peer => { await room.ping(peer); return true })
+    return Promise.race([timeout, Promise.any(answers).catch(() => false)])
   }
 
   async function check() {
@@ -109,7 +115,7 @@ export function connect(gameId: string, { onJoin, onLeave, onMessage, onFull, on
     checking = true
     try {
       if (await isAlive()) return
-      onLeave()
+      for (const peer of peers()) onLeave(peer)
       await room.leave()
       // Sockets may look open but be dead after a pause, so open new ones.
       setRelayConnectivity('offline')
@@ -128,11 +134,12 @@ export function connect(gameId: string, { onJoin, onLeave, onMessage, onFull, on
   }, 1000)
 
   return {
-    // Sends one message after the other, so that they arrive in order.
-    send(message) {
+    // Sends one message after the other to the same browser, so that they arrive in order.
+    // A slow connection to one browser does not hold up the others.
+    send(message, peer) {
       const data = JSON.stringify(message)
       const send = post
-      queue = queue.then(() => send(data)).catch(error => console.warn(error))
+      queues.set(peer, (queues.get(peer) ?? Promise.resolve()).then(() => send(data, peer)).catch(error => console.warn(error)))
     },
     check
   }

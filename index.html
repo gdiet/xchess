@@ -9,13 +9,8 @@
 <body>
   <main id="create" hidden>
     <h1>xChess</h1>
-    <p>Chess without taking turns, for two players. The browsers talk directly to each other.</p>
+    <p>Chess without taking turns, for two players or two teams, with up to 10 people including those who watch. The browsers talk directly to each other.</p>
     <form id="settings">
-      <fieldset>
-        <legend>Your color</legend>
-        <label><input type="radio" name="color" value="white" checked> White</label>
-        <label><input type="radio" name="color" value="black"> Black</label>
-      </fieldset>
       <fieldset>
         <legend>Speed</legend>
         <p><button type="button" id="fast">Fast</button> <button type="button" id="slow">Slow</button></p>
@@ -49,6 +44,7 @@
       <li>A blocked plan stays until the way is free. Drag the piece back to its own square to remove the plan.</li>
       <li>A rook, bishop or queen captures the first enemy piece on its way.</li>
       <li>There is no check, no castling and no en passant. Pawns become queens.</li>
+      <li>Players of the same color share their plans. The latest change counts.</li>
       <li>Whoever captures the king wins. If both kings fall in the same turn, it is a draw.</li>
     </ul>
     <footer>
@@ -69,6 +65,12 @@
     <div id="board"></div>
     <div id="controls">
       <button id="button" class="primary"></button>
+      <div id="sides" role="group" aria-label="Your side">
+        <button id="white">White</button>
+        <button id="black">Black</button>
+        <button id="watch">Watch</button>
+      </div>
+      <label id="show-plans" hidden><input id="plans" type="checkbox"> Show plans</label>
       <div id="invite" hidden>
         <input id="link" readonly aria-label="Link to this game">
         <button id="share">Copy link</button>

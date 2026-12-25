@@ -10,13 +10,12 @@ a { color: var(--accent) }
 
 #create { max-width: 40rem; margin: 0 auto; padding: 1rem; line-height: 1.5 }
 #create fieldset { border: 1px solid #b9b7b0; border-radius: .5em; margin: 0 0 1rem }
-#create fieldset label + label { margin-left: 1.5em }
 #create input[type=number] { width: 6em }
 .hint, footer { color: #5a5d62; font-size: .9rem }
 
 /* The board is as large as the screen allows, next to it only a narrow edge. */
 #game {
-  --bars: 11rem;
+  --bars: 15.5rem;
   --board: min(100vw - 12px, 100dvh - var(--bars), 46rem);
   display: grid; justify-content: center; gap: .5rem; padding: 6px; grid-template-columns: var(--board)
 }
@@ -25,6 +24,9 @@ header { min-height: 2.9rem }
 #status { font-weight: 600 }
 #detail { color: #5a5d62; font-size: .9rem }
 #controls { display: grid; gap: .6rem; justify-items: center }
+#sides { display: flex; gap: .4rem; width: 100% }
+#sides button { flex: 1; padding-inline: .2em; white-space: nowrap }
+#sides button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 600 }
 #invite { display: flex; gap: .4rem; width: 100% }
 #link { flex: 1; min-width: 0 }
 details { width: 100%; font-size: .9rem }
@@ -44,5 +46,7 @@ details { width: 100%; font-size: .9rem }
 .board image { pointer-events: none }
 .frost { transition: transform .2s linear; stroke: #e8f8ff; stroke-width: .07; stroke-linecap: round; fill: none; pointer-events: none }
 .frost .edge { stroke: #1c5c96; stroke-width: .16 }
-.arrows { fill: #c2185b; opacity: .75; pointer-events: none }
+.arrows { opacity: .75; pointer-events: none }
+.arrows .white { fill: #c2185b }
+.arrows .black { fill: #1d4fa3 }
 .ghost { opacity: .6 }

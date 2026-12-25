@@ -16,6 +16,8 @@ export interface Piece {
   /** The first turn in which the piece can move. */
   readonly movableFrom: number
   readonly plan: Square | null
+  /** Stamp of the change that the plan is from, 0 at the start. */
+  readonly stamp: number
 }
 
 export type Result = Color | 'draw'
@@ -33,6 +35,8 @@ export interface Change {
   /** Where the piece was when the plan was made. If it has moved since, the change is void. */
   readonly from: Square
   readonly to: Square | null
+  /** Of several changes for a piece, the one with the highest stamp counts, no matter when each arrives. */
+  readonly stamp: number
 }
 
 export const SIZE = 8
@@ -45,7 +49,7 @@ export function initialState(): State {
   const side = (color: Color): Piece[] => {
     const [backRow, pawnRow] = color === 'white' ? [0, 1] : [SIZE - 1, SIZE - 2]
     const piece = (type: PieceType, num: number, at: Square): Piece =>
-      ({ id: `${color}${num}`, color, num, type, at, movableFrom: 1, plan: null })
+      ({ id: `${color}${num}`, color, num, type, at, movableFrom: 1, plan: null, stamp: 0 })
     return [
       ...BACK_ROW.map((type, col) => piece(type, col + 1, [col, backRow])),
       ...BACK_ROW.map((_, col) => piece('P', SIZE + col + 1, [col, pawnRow]))
@@ -98,9 +102,9 @@ export function playTurn(state: State, changes: readonly Change[], freezeTurns: 
   const turn = state.turn + 1
   const pieces = new Map(state.pieces.map(piece => [piece.id, piece]))
 
-  for (const { piece: id, from, to } of changes) {
+  for (const { piece: id, from, to, stamp } of changes) {
     const piece = pieces.get(id)
-    if (piece && same(piece.at, from) && (to === null || canPlan(piece, to))) pieces.set(id, { ...piece, plan: to })
+    if (piece && stamp > piece.stamp && same(piece.at, from) && (to === null || canPlan(piece, to))) pieces.set(id, { ...piece, plan: to, stamp })
   }
 
   const pieceAt = (square: Square) => [...pieces.values()].find(piece => same(piece.at, square))
