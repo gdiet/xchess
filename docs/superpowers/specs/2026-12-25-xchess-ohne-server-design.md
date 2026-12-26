@@ -148,7 +148,7 @@ Stufe 1 ist fertig, wenn zwei Leute auf zwei Geräten in verschiedenen Netzen ei
 
 **Stufe 3: Viele Zuschauer.** Beliebig viele Beobachter, die das Spiel untereinander weiterreichen, und das große Brett.
 
-**Später möglich:** Ein zweiter Figurensatz zur Auswahl, der bekannte Satz von Cburnett von Wikimedia. Er soll wahlweise unter BSD stehen, das ist vor dem Einbau am Original zu prüfen.
+**Später möglich:** Ein zweiter Figurensatz zur Auswahl, der bekannte Satz von Cburnett von Wikimedia. Er soll wahlweise unter BSD stehen, das ist vor dem Einbau am Original zu prüfen. Ebenfalls möglich ist der Satz Spatial von Maurizio Monge, MIT-Lizenz, zum Beispiel mit [diesen Farben und Schatten](https://maurimo.github.io/chess-art/configure.html#b2=0b5394&b1=9fc5e8&bs=ffffff&ws=ffffff&w2=cc0000&white-shadow=e69138&black-shadow=9fc5e8&w1=ffd966&set=spatial&shadow-blur=45&shadow-slant=3).
 
 ## Grenzen
 
