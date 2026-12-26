@@ -9,6 +9,7 @@
 <body>
   <main id="create" hidden>
     <h1>xChess</h1>
+    <p id="bad-link" role="alert" hidden><strong>This link is incomplete.</strong> Some characters are missing or wrong. Copy the whole link again, or create a new game.</p>
     <p>Chess without taking turns, for two players or two teams, with up to 10 people including those who watch. The browsers talk directly to each other.</p>
     <form id="settings">
       <fieldset>
@@ -63,6 +64,14 @@
       <p id="detail"></p>
     </header>
     <div id="board"></div>
+    <div id="no-board" hidden>
+      <p>The board appears as soon as this browser finds somebody who has this game.</p>
+      <ul>
+        <li>Somebody must have the game open right now, on another device. A phone stops pages in the background, so two browsers on the same phone do not find each other.</li>
+        <li>The link must be exactly the same on both devices.</li>
+        <li>If it takes longer than a minute, open "Connection" to see what is missing.</li>
+      </ul>
+    </div>
     <div id="controls">
       <button id="button" class="primary"></button>
       <div id="sides" role="group" aria-label="Your side">

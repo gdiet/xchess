@@ -46,9 +46,13 @@ async function findSeat(gameId: string): Promise<number> {
   return seat
 }
 
+/** Every game has an id of this length. */
+const ID_LENGTH = 10
+
 // ---- Creating a game ----
 
-function showCreate(): void {
+function showCreate(badLink: boolean): void {
+  get('bad-link').hidden = !badLink
   const fill = (turn: number, unit: number, freeze: number, cutoff: number) => {
     input('turn').value = String(turn)
     get<HTMLSelectElement>('unit').value = String(unit)
@@ -72,7 +76,7 @@ function showCreate(): void {
     const settings: Settings = {
       turnMs: turnMs(), freezeTurns: input('freeze').valueAsNumber, cutoffMs: input('cutoff').valueAsNumber
     }
-    const gameId = [...crypto.getRandomValues(new Uint8Array(10))].map(byte => (byte % 36).toString(36)).join('')
+    const gameId = [...crypto.getRandomValues(new Uint8Array(ID_LENGTH))].map(byte => (byte % 36).toString(36)).join('')
     store(gameId, 0, { settings, side: null, state: initialState(), remainingMs: settings.turnMs, pending: [] })
     location.hash = gameId // Reloads the page, see below.
   }
@@ -157,7 +161,7 @@ async function showGame(gameId: string): Promise<void> {
     }
     if (full && phase === 'alone') return { status: `This game is full, ${MAX_BROWSERS} browsers are already connected.` }
     if (phase === 'syncing') return { status: 'Loading the game ...' }
-    if (!saved) return { status: 'Looking for the others ...', detail: 'Somebody must have the game open.' }
+    if (!saved) return { status: 'Looking for the others ...' }
     if (!chosen) return { status: 'Choose White, Black, or Watch.', detail: phase === 'alone' ? 'Send the link to the others and keep this page open.' : undefined }
     const started = saved.state.turn > 0
     if (phase === 'alone') {
@@ -208,7 +212,10 @@ async function showGame(gameId: string): Promise<void> {
       element.disabled = phase === 'over' || (phase === 'running' && side !== null)
     })
     get('new').hidden = phase === 'over' // Then the large button does the same.
-    get('invite').hidden = phase === 'running' || phase === 'over'
+    // Without the game there is nothing to show or to choose yet.
+    get('board').hidden = get('sides').hidden = !saved
+    get('no-board').hidden = saved !== null || full || session.problem !== null
+    get('invite').hidden = !saved || phase === 'running' || phase === 'over'
     get('show-plans').hidden = !saved || !chosen || side !== null || phase === 'over'
     if (saved) {
       board.show({
@@ -241,5 +248,5 @@ async function showGame(gameId: string): Promise<void> {
 
 addEventListener('hashchange', () => location.reload())
 const gameId = location.hash.slice(1)
-if (/^[a-z0-9]{4,40}$/.test(gameId)) void showGame(gameId)
-else showCreate()
+if (gameId.length === ID_LENGTH && /^[a-z0-9]+$/.test(gameId)) void showGame(gameId)
+else showCreate(gameId !== '')
