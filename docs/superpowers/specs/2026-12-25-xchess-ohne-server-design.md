@@ -118,7 +118,7 @@ In der Pause steht die Spieluhr, Planen bleibt möglich. Sind beide Farben wiede
 
 **Lange Pausen:** Jeder Browser speichert nach jedem Spielzug den Stand. Das Spiel lässt sich also auch fortsetzen, wenn alle Browser geschlossen waren. Es genügt, dass einer den Stand noch hat, sonst ist die Partie verloren. Das kann passieren, wenn alle privat surfen oder ihre Browserdaten löschen. Auch Safari löscht solche Daten, wenn man die Seite länger nicht besucht.
 
-**Verschiedene Stände:** Bricht die Verbindung mitten in einem Spielzug ab, kann ein Browser einen Spielzug weiter sein als der andere. Treffen Browser mit verschiedenen Ständen wieder zusammen, gilt immer der mit den meisten Spielzügen.
+**Verschiedene Stände:** Bricht die Verbindung mitten in einem Spielzug ab, kann ein Browser einen Spielzug weiter sein als der andere. Treffen Browser mit verschiedenen Ständen wieder zusammen, gilt immer der mit den meisten Spielzügen. Wann das in Teams vorkommt, steht in [split-brain.md](../../split-brain.md).
 
 **Lange Spielzüge:** Ohne Server kommt ein Plan nur an, wenn beide Browser gleichzeitig offen sind. Auch bei Spielzügen von Tagen müssen sich die Spieler also zwischendurch online treffen. Sonst pausiert das Spiel.
 

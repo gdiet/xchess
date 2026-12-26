@@ -20,7 +20,7 @@ To try it alone, open the link of a game in a second tab.
 - `src/connection.ts`: how the browsers find each other, using [Trystero](https://github.com/dmotz/trystero)
 - `src/board.ts`, `src/main.ts`: board and pages
 
-Every push to the branch `webrtc` is tested and published with GitHub Pages. Design and plan are in `docs/` (in German).
+Every push to the branch `webrtc` is tested and published with GitHub Pages. Design and plan are in `docs/` (in German). What happens when a group loses contact is analyzed in [docs/split-brain.md](docs/split-brain.md).
 
 ## Licenses
 
