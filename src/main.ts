@@ -124,6 +124,15 @@ async function showGame(gameId: string): Promise<void> {
   }
   input('plans').onchange = () => render()
 
+  // Players leave a game that has started only with a second tap. A dialog would stop the page and so the game.
+  let leaving = 0
+  get('new').onclick = event => {
+    if (leaving || !session.side || !session.saved?.state.turn) return
+    event.preventDefault()
+    get('new').textContent = 'Tap again to leave this game'
+    leaving = setTimeout(() => { leaving = 0; get('new').textContent = 'New game' }, 3000)
+  }
+
   // The link for the others.
   input('link').value = location.href
   input('link').onfocus = () => input('link').select()
@@ -198,6 +207,7 @@ async function showGame(gameId: string): Promise<void> {
       element.setAttribute('aria-pressed', String(chosen && side === choice))
       element.disabled = phase === 'over' || (phase === 'running' && side !== null)
     })
+    get('new').hidden = phase === 'over' // Then the large button does the same.
     get('invite').hidden = phase === 'running' || phase === 'over'
     get('show-plans').hidden = !saved || !chosen || side !== null || phase === 'over'
     if (saved) {
