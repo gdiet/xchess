@@ -203,7 +203,7 @@ async function showGame(gameId: string): Promise<void> {
     if (saved) {
       board.show({
         state: saved.state, color: side, freezeTurns: saved.settings.freezeTurns,
-        planOf: piece => piece.color === side || (side === null && showPlans) ? session.planOf(piece) : null
+        planOf: piece => piece.color === side || (chosen && side === null && showPlans) ? session.planOf(piece) : null
       })
     }
   }

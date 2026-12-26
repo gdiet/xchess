@@ -63,7 +63,7 @@ Diese Punkte sind angenommen. „2022“ meint den Stand in `main`, „2025“ d
 - **Voreinstellungen:** Schnell mit 200 ms und 25 Spielzügen, langsam mit 20 s und 1 Spielzug. Der Planungsschluss liegt bei beiden 200 ms vor dem Spielzug. Alle drei Werte sind beim Anlegen frei änderbar. Ein Spielzug darf bis zu einer Woche dauern, dann bestimmt meist der Fertig-Knopf das Tempo.
 - **Start:** Der Knopf zählt, sobald beide Farben besetzt sind. Kommt vor dem Start noch ein Spieler dazu, muss auch er drücken.
 - **Pause-Knopf:** Jeder Spieler kann pausieren. Die Pause gilt für alle ab demselben Spielzug. Weiter geht es wie beim Start, wenn alle „Fertig“ gedrückt haben. Auch wenn während des Spiels ein Spieler dazukommt oder zurückkehrt, pausiert das Spiel. Beobachter kommen und gehen, ohne es aufzuhalten.
-- **Sichtbarkeit:** Gegner sehen Pläne nicht, nur ausgeführte Züge. Beobachter können die Pläne beider Seiten jederzeit ein- und ausblenden.
+- **Sichtbarkeit:** Gegner sehen Pläne nicht, nur ausgeführte Züge. Beobachter sehen die Pläne beider Seiten und können sie jederzeit aus- und einblenden.
 - **Fertig-Knopf:** Jeder Spieler meldet sich einzeln fertig, Beobachter zählen nicht. Ändert ein Team danach seinen Plan, muss es neu bestätigen.
 
 ## Oberfläche
