@@ -39,12 +39,13 @@
       <p><button class="primary">Create game</button></p>
     </form>
     <h2>How to play</h2>
-    <ul>
+    <ul id="rules">
       <li>Drag a piece to plan its move. All pieces with a plan move in every turn, as far as they can.</li>
       <li>After moving, a piece is frozen for some time. You can already plan its next move.</li>
       <li>A blocked plan stays until the way is free. Drag the piece back to its own square to remove the plan.</li>
       <li>A rook, bishop or queen captures the first enemy piece on its way.</li>
       <li>There is no check, no castling and no en passant. Pawns become queens.</li>
+      <li>The game starts when all players have pressed "Ready". In long turns, "Ready" also ends the turn early. In short ones, the button is "Pause".</li>
       <li>Players of the same color share their plans. The latest change counts.</li>
       <li>Whoever captures the king wins. If both kings fall in the same turn, it is a draw.</li>
     </ul>
@@ -73,7 +74,10 @@
       </ul>
     </div>
     <div id="controls">
-      <button id="button" class="primary"></button>
+      <div id="actions">
+        <button id="button" class="primary"></button>
+        <button id="help" aria-label="How to play">?</button>
+      </div>
       <div id="sides" role="group" aria-label="Your side">
         <button id="white">White</button>
         <button id="black">Black</button>
@@ -93,6 +97,12 @@
       </div>
     </div>
   </main>
+  <dialog id="how" aria-labelledby="how-title">
+    <div>
+      <h2 id="how-title">How to play</h2>
+      <button id="how-close" class="primary">Close</button>
+    </div>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

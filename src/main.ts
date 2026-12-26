@@ -128,6 +128,14 @@ async function showGame(gameId: string): Promise<void> {
   }
   input('plans').onchange = () => render()
 
+  const how = get<HTMLDialogElement>('how')
+  const rules = get('rules').cloneNode(true) as HTMLElement
+  rules.removeAttribute('id')
+  get('how-title').after(rules)
+  get('help').onclick = () => how.showModal()
+  get('how-close').onclick = () => how.close()
+  how.onclick = event => { if (event.target === how) how.close() } // Beside the text.
+
   // Players leave a game that has started only with a second tap. A dialog would stop the page and so the game.
   let leaving = 0
   get('new').onclick = event => {
@@ -202,9 +210,9 @@ async function showGame(gameId: string): Promise<void> {
     shown = key
     get('status').textContent = `${side === 'white' ? 'White · ' : side === 'black' ? 'Black · ' : chosen ? 'Watching · ' : ''}${text.status}`
     get('detail').textContent = text.detail ?? latency
-    button.hidden = !text.button
-    button.textContent = text.button ?? ''
-    button.disabled = session.ready || session.done
+    // The button keeps its place, even if there is nothing to press.
+    button.textContent = text.button ?? (phase === 'running' && !session.isLongTurn ? 'Pause' : 'Ready')
+    button.disabled = !text.button || session.ready || session.done
     SIDES.forEach(({ id, side: choice, name }, i) => {
       const element = get<HTMLButtonElement>(id)
       element.textContent = `${name} · ${counts[i]}`

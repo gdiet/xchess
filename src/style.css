@@ -24,6 +24,10 @@ header { min-height: 2.9rem }
 #status { font-weight: 600 }
 #detail { color: #5a5d62; font-size: .9rem }
 #controls { display: grid; gap: .6rem; justify-items: center }
+#actions { display: flex; gap: .4rem; width: 100% }
+#button { flex: 1 }
+#button:disabled { background: #8f9296; border-color: #8f9296 }
+#help { width: 3em; font-weight: 600 }
 #sides { display: flex; gap: .4rem; width: 100% }
 #sides button { flex: 1; padding-inline: .2em; white-space: nowrap }
 #sides button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 600 }
@@ -56,3 +60,11 @@ header { min-height: 2.9rem }
 .arrows .white { fill: #c2185b }
 .arrows .black { fill: #1d4fa3 }
 .ghost { opacity: .6 }
+
+/* The help lies over the board. The game goes on meanwhile. */
+#how { width: min(100vw - 24px, 34rem); max-height: none; overflow: hidden; padding: 0; border: 0; border-radius: .6em; color: inherit; background: #f6f4ef; line-height: 1.4 }
+#how::backdrop { background: rgb(0 0 0 / .35) }
+#how div { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); padding: .9rem 1rem }
+#how h2 { margin: 0; font-size: 1.2rem }
+#how ul { overflow-y: auto; margin: .5em 0 .8em; padding-left: 1.2em; font-size: .92rem }
+#how li + li { margin-top: .35em }
