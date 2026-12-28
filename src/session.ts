@@ -145,6 +145,8 @@ export class Session {
   #nextCommit = 0
   #commits = new Map<number, Commit>()
   #doneTurn = 0
+  /** Pause again after one turn. */
+  #singleTurn = false
   #checksums = new Map<number, number>()
 
   constructor(env: Environment, saved: Saved | null) {
@@ -255,7 +257,25 @@ export class Session {
     if (this.#side === null) return
     if (this.#key && this.isLongTurn) this.#doneTurn = this.#currentTurn
     else if (this.#key) this.#halt()
-    else if (this.phase === 'paused') this.ready = true
+    else if (this.phase === 'paused') {
+      this.ready = true
+      this.#singleTurn = false
+    }
+    this.#update()
+  }
+
+  /** Pauses the game for everybody, also in long turns, where the button does something else. */
+  pause(): void {
+    this.ready = false
+    this.#halt()
+    this.#update()
+  }
+
+  /** Ready for one turn, then the game pauses again. */
+  step(): void {
+    if (this.#side === null || this.phase !== 'paused') return
+    this.ready = true
+    this.#singleTurn = true
     this.#update()
   }
 
@@ -467,6 +487,7 @@ export class Session {
     this.#commits.clear()
     this.#checksums.clear()
     this.#doneTurn = 0
+    this.#singleTurn = false
     this.#pauses++
     this.#save()
   }
@@ -541,7 +562,7 @@ export class Session {
       for (const [id, peer] of this.#peers) {
         if (peer.status?.side === null) this.#env.send({ type: 'turn', turn, changes, checksum: this.#checksum }, id)
       }
-      if (this.#saved!.state.result) this.#halt()
+      if (this.#saved!.state.result || this.#singleTurn) this.#halt()
     }
   }
 

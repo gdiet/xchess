@@ -20,6 +20,9 @@ export interface Piece {
   readonly stamp: number
 }
 
+/** What matters for how a piece moves. */
+type Mover = Pick<Piece, 'color' | 'type' | 'at'>
+
 export type Result = Color | 'draw'
 
 export interface State {
@@ -59,7 +62,7 @@ export function initialState(): State {
 }
 
 /** Whether the piece could ever move like this. Other pieces do not matter for planning. */
-export function canPlan(piece: Piece, to: Square): boolean {
+export function canPlan(piece: Mover, to: Square): boolean {
   if (!to.every(value => Number.isInteger(value) && value >= 0 && value < SIZE)) return false
   const cols = Math.abs(to[0] - piece.at[0])
   const rows = Math.abs(to[1] - piece.at[1])
@@ -79,7 +82,7 @@ export function canPlan(piece: Piece, to: Square): boolean {
 }
 
 /** Where the piece ends up if it executes its plan now, or null if it is blocked. */
-function destination(piece: Piece, to: Square, pieceAt: (square: Square) => Piece | undefined): Square | null {
+export function destination(piece: Mover, to: Square, pieceAt: (square: Square) => Mover | undefined): Square | null {
   const target = pieceAt(to)
   if (piece.type === 'P' && to[0] !== piece.at[0]) return target && target.color !== piece.color ? to : null
   if (piece.type !== 'N') {
