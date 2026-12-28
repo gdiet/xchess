@@ -6,6 +6,8 @@ export interface BoardView {
   readonly state: State
   /** The color of the player, or null for somebody who only watches. */
   readonly color: Color | null
+  /** Nobody can drag pieces here. */
+  readonly locked?: boolean
   readonly freezeTurns: number
   /** The plan to show for a piece, or null. */
   readonly planOf: (piece: Piece) => Square | null
@@ -105,7 +107,7 @@ export class Board {
   }
 
   #dragStart(event: PointerEvent): void {
-    if (this.#drag || !this.#view || this.#view.state.result) return
+    if (this.#drag || !this.#view || this.#view.locked || this.#view.state.result) return
     const square = this.#squareAt(this.#position(event))
     const piece = square && this.#view.state.pieces.find(piece => same(piece.at, square))
     if (!piece || piece.color !== this.#view.color) return

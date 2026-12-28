@@ -8,7 +8,7 @@ const LIBRARIES = ['trystero', '@trystero-p2p/nostr', '@trystero-p2p/core', '@no
 export default defineConfig({
   base: './',
   define: { __VERSION__: JSON.stringify(execSync('git log -1 --format="%cs %h"').toString().trim()) },
-  build: { target: 'es2022' },
+  build: { target: 'es2022', rolldownOptions: { input: ['index.html', 'bot.html'] } },
   plugins: [{
     name: 'licenses',
     generateBundle() {

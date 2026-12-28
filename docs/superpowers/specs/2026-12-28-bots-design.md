@@ -95,7 +95,7 @@ Eine Partie zwischen zwei Zufallsbots dauerte in einer Messung etwa 1 bis 2 ms. 
 ## Die ersten Bots
 
 - **`random`** plant zufällige Züge und dient als Messlatte.
-- **`greedy`** bewertet jeden möglichen Zug einzeln und nimmt den besten. Seine Zahlen: `attack` für geschlagene Figuren, `defense` für die Gefahr auf dem Zielfeld und für bedrohte eigene Figuren, `advance` für das Vorrücken. Der König zählt weit mehr als alles andere.
+- **`greedy`** bewertet jeden möglichen Zug einzeln und nimmt den besten. Seine Zahlen: `attack` für geschlagene Figuren, `defense` für die Gefahr auf dem Zielfeld und für bedrohte eigene Figuren, `advance` für das Vorrücken, `noise` für etwas Zufall, damit nicht jede Partie gleich verläuft. Der König zählt weit mehr als alles andere.
 
 ## Aufbau und Tests
 

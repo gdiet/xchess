@@ -1,53 +1,14 @@
 import './style.css'
 import { Board } from './board'
-import { connect, MAX_BROWSERS, type Connection } from './connection'
+import { MAX_BROWSERS, type Connection } from './connection'
+import { duration, findSeat, gameIdOf, ID_LENGTH, join, load, PROBLEMS, store } from './join'
 import { initialState } from './rules'
-import { Session, type Saved, type Settings, type Side } from './session'
+import { Session, type Settings, type Side } from './session'
 
 declare const __VERSION__: string
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const input = (id: string) => get<HTMLInputElement>(id)
-
-// ---- Saved games ----
-
-// Several tabs of the same browser can take part in the same game. Each one has a seat of its own to save the game.
-const storageKey = (gameId: string, seat: number) => `xchess:${gameId}:${seat}`
-
-function load(gameId: string, seat: number): Saved | null {
-  try { return JSON.parse(localStorage.getItem(storageKey(gameId, seat)) ?? 'null') } catch { return null }
-}
-
-function store(gameId: string, seat: number, saved: Saved): void {
-  try { localStorage.setItem(storageKey(gameId, seat), JSON.stringify(saved)) } catch (error) { console.warn(error) }
-}
-
-/** Reserves a seat for this tab. Waits a moment for the lock, because after reloading, the old page may still hold it. */
-async function claim(gameId: string, seat: number, waitMs: number): Promise<boolean> {
-  if (!navigator.locks) return true
-  return new Promise(resolve => {
-    navigator.locks.request(storageKey(gameId, seat), { signal: AbortSignal.timeout(waitMs) }, () => {
-      resolve(true)
-      return new Promise(() => {}) // Held until the page is closed.
-    }).catch(() => resolve(false))
-  })
-}
-
-/** Finds a seat, after reloading the same one as before. */
-async function findSeat(gameId: string): Promise<number> {
-  const remembered = sessionStorage.getItem(`xchess:${gameId}`)
-  const last = /^\d+$/.test(remembered ?? '') ? Number(remembered) : -1
-  let seat = last
-  if (last < 0 || !await claim(gameId, last, 1500)) {
-    seat = 0
-    while (seat === last || !await claim(gameId, seat, 200)) seat++
-  }
-  sessionStorage.setItem(`xchess:${gameId}`, String(seat))
-  return seat
-}
-
-/** Every game has an id of this length. */
-const ID_LENGTH = 10
 
 // ---- Creating a game ----
 
@@ -83,17 +44,6 @@ function showCreate(badLink: boolean): void {
 }
 
 // ---- Playing ----
-
-function duration(ms: number): string {
-  const seconds = Math.ceil(ms / 1000)
-  const [d, h, m, s] = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
-  return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : m ? `${m} min ${s} s` : `${s} s`
-}
-
-const PROBLEMS = {
-  'version': 'Some browsers have another version of xChess. Reload the page in all of them.',
-  'unknown game': 'This game is not known here. It needs somebody who has played it.'
-}
 
 const SIDES: readonly { id: string, side: Side, name: string }[] = [
   { id: 'white', side: 'white', name: 'White' }, { id: 'black', side: 'black', name: 'Black' }, { id: 'watch', side: null, name: 'Watch' }
@@ -233,28 +183,15 @@ async function showGame(gameId: string): Promise<void> {
     }
   }
 
-  const steps = new Map<string, HTMLElement>()
-  connection = connect(gameId, {
-    onJoin: peer => { full = false; session.connected(peer) },
-    onLeave: peer => session.disconnected(peer),
-    onMessage: (message, peer) => session.receive(message, peer),
-    onFull: () => { full = true; setTimeout(check, 5000) },
-    onStep: (step, state) => {
-      if (!steps.has(step)) steps.set(step, get('steps').appendChild(document.createElement('li')))
-      steps.get(step)!.textContent = `${step}: ${state}`
-    }
+  connection = join(gameId, session, {
+    list: get('steps'),
+    onFull: isFull => { full = isFull },
+    onTick: render
   })
-  function check() { void connection!.check() }
-
-  // Mobile browsers pause pages in the background, which breaks connections.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) check() })
-  addEventListener('online', check)
-  setInterval(() => { if (session.silent) check() }, 3000)
-  setInterval(() => { session.tick(); render() }, 20)
   render()
 }
 
 addEventListener('hashchange', () => location.reload())
-const gameId = location.hash.slice(1)
-if (gameId.length === ID_LENGTH && /^[a-z0-9]+$/.test(gameId)) void showGame(gameId)
-else showCreate(gameId !== '')
+const gameId = gameIdOf(location.href)
+if (gameId) void showGame(gameId)
+else showCreate(location.hash.length > 1)

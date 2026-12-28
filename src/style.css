@@ -68,3 +68,10 @@ header { min-height: 2.9rem }
 #how h2 { margin: 0; font-size: 1.2rem }
 #how ul { overflow-y: auto; margin: .5em 0 .8em; padding-left: 1.2em; font-size: .92rem }
 #how li + li { margin-top: .35em }
+
+/* The page of the bot. */
+#bot-actions { display: flex; gap: .4rem; width: 100% }
+#bot-actions button { flex: 1; padding-inline: .2em }
+#about { width: 100%; font-size: .9rem; color: #5a5d62; overflow-wrap: anywhere }
+#params label { display: inline-block; min-width: 7em }
+#create input[type=url] { width: 100% }

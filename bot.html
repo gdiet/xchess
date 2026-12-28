@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>xChess bot</title>
+  <link rel="icon" type="image/svg+xml" href="pieces/bN.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+</head>
+<body>
+  <main id="create" hidden>
+    <h1>xChess bot</h1>
+    <p id="bad-link" role="alert" hidden></p>
+    <p>A bot plays one color in a game of xChess. <a href="./">Create a game</a> first, then let the bot join with the link of the game. For bot against bot, open this page twice.</p>
+    <form id="settings">
+      <fieldset>
+        <legend>Game</legend>
+        <p><label for="game-link">Link of the game</label> <input id="game-link" type="url" required></p>
+        <p>
+          <label for="color">The bot plays</label>
+          <select id="color">
+            <option value="">the color that is left</option>
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select>
+        </p>
+      </fieldset>
+      <fieldset>
+        <legend>Bot</legend>
+        <p><label for="bot">Bot</label> <select id="bot"></select></p>
+        <div id="params"></div>
+        <p class="hint">reactionMs: the bot makes one plan in this time. With 0, it plans all pieces at once.</p>
+      </fieldset>
+      <p><button class="primary">Join</button></p>
+    </form>
+  </main>
+
+  <main id="game" hidden>
+    <header>
+      <p id="status" role="status"></p>
+      <p id="detail"></p>
+    </header>
+    <div id="board" hidden></div>
+    <div id="controls">
+      <div id="bot-actions" role="group" aria-label="Control the game">
+        <button id="pause">Pause</button>
+        <button id="step">One turn</button>
+        <button id="go">Continue</button>
+      </div>
+      <p id="about"></p>
+      <div id="more">
+        <details>
+          <summary>Connection</summary>
+          <ul id="steps"></ul>
+        </details>
+        <a id="new" href="bot.html">Another bot</a>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/src/bot-page.ts"></script>
+</body>
+</html>
