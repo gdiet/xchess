@@ -66,7 +66,7 @@ export const PROBLEMS = {
 // ---- Connecting ----
 
 const NETWORK = {
-  good: 'good. Direct connections usually work, unless the network of the other side is difficult.',
+  good: 'good. Direct connections usually work.',
   difficult: 'difficult. Direct connections only work if the network of the other side is more open.',
   bad: 'bad. The test servers do not answer, so direct connections probably only work within the same network.',
   unclear: 'unclear. Not all test servers answered, try again later.'
