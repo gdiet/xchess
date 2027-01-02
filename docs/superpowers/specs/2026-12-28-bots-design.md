@@ -50,7 +50,9 @@ export interface Wish { readonly piece: string, readonly to: Square | null }
 
 ## Tempo
 
-Bei 200 ms je Spielzug könnte ein Bot ständig alle Figuren neu planen. Deshalb hat jeder Bot die Zahl `reactionMs`, voreingestellt auf 800.
+Vor „Ready“ plant ein Bot alles, was er will, ohne Wartezeit: vor dem Start, nach einer Pause und in jedem langen Spielzug. Menschen können sich dafür ebenfalls beliebig viel Zeit nehmen.
+
+In laufenden kurzen Spielzügen gilt eine Grenze. Bei 200 ms je Spielzug könnte ein Bot ständig alle Figuren neu planen. Deshalb hat jeder Bot die Zahl `reactionMs`, voreingestellt auf 800.
 
 1. Der Bot schaut auf das Brett und wählt einen Plan.
 2. Dieser Plan gilt erst nach `reactionMs`.
@@ -58,9 +60,9 @@ Bei 200 ms je Spielzug könnte ein Bot ständig alle Figuren neu planen. Deshalb
 
 Er macht also höchstens eine Änderung je 800 ms, und zwar auf einem 800 ms alten Stand, ähnlich wie ein Mensch. Bei `reactionMs=0` gelten alle Wünsche sofort. Dieser Ablauf ist gemeinsamer Code, kein Bot muss sich darum kümmern.
 
-Die Grenze gilt für neue Pläne, nicht für Züge. Pläne, die schon stehen, werden alle ausgeführt, sobald sie möglich sind. Bei 20 s je Spielzug kann der Bot rund 24 Pläne pro Spielzug setzen, bei 200 ms einen in jedem vierten.
+Die Grenze gilt für neue Pläne, nicht für Züge. Pläne, die schon stehen, werden alle ausgeführt, sobald sie möglich sind. Bei 200 ms je Spielzug setzt der Bot einen Plan in etwa jedem vierten Spielzug.
 
-In der Pause steht auch die Uhr des Bots. Schrittweise gespielt verhält er sich deshalb wie im laufenden Spiel.
+Wird auf der Bot-Seite angehalten, steht auch die Uhr des Bots, und er plant nicht weiter. Schrittweise gespielt verhält er sich deshalb wie im laufenden Spiel.
 
 In langen Spielzügen drückt der Bot „Ready“, sobald er für das aktuelle Brett keine Wünsche mehr hat.
 
@@ -69,7 +71,7 @@ In langen Spielzügen drückt der Bot „Ready“, sobald er für das aktuelle B
 `bot.html?bot=greedy&attack=2&color=black#<Partie>`
 
 - **Beitreten:** Die Seite tritt der Partie wie ein normaler Mitspieler bei. Ohne `color` wartet der Bot, bis eine Farbe besetzt ist, und nimmt die andere. Eine schon besetzte Farbe nimmt er nicht.
-- **Spielen:** In der Pause drückt der Bot von selbst „Ready“, außer jemand hat ihn auf seiner Seite angehalten. Pausiert ein Mensch auf der Spielseite, geht es also weiter, sobald er selbst bereit ist.
+- **Spielen:** In der Pause plant der Bot alles und drückt dann von selbst „Ready“, außer jemand hat ihn auf seiner Seite angehalten. Pausiert ein Mensch auf der Spielseite, geht es also weiter, sobald er selbst bereit ist.
 - **Steuern:** Wer auf der Bot-Seite zuschaut, hat drei Knöpfe: Pause, einen Spielzug weiter und weiter. Sie halten das Spiel für alle an, auch bei langen Spielzügen. Weiter geht es erst, wenn auch die übrigen Spieler bereit sind. Bei Bot gegen Bot genügt es, eine der beiden Seiten zu bedienen.
 - **Anzeige:** Brett mit den Plänen des Bots, Name, Zahlen, Status und Verbindung. Ziehen kann man dort nicht.
 - **Ohne Partie in der Adresse:** Ein kleines Formular fragt nach Link, Bot, Farbe und Zahlen und öffnet die passende Adresse.

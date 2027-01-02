@@ -59,14 +59,17 @@ export function playGame(bots: Readonly<Record<Color, Configured>>, { settings, 
     onTurn?.(state)
   }
 
+  // Everybody makes all plans before pressing "Ready", at the start and in long turns.
+  const hurry = turnMs < LONG_TURN_MS
+  for (const { player } of seats) player.act(time, false)
   while (!state.result && state.turn < maxTurns) {
     while (time >= closeAt()) close()
     if (time >= nextTurnAt) {
       play()
       if (state.result) break
     }
-    for (const { player } of seats) player.act(time)
-    if (turnMs >= LONG_TURN_MS && nextClose === state.turn + 1 && seats.every(({ player }) => player.finished)) {
+    for (const { player } of seats) player.act(time, hurry)
+    if (!hurry && nextClose === state.turn + 1 && seats.every(({ player }) => player.finished)) {
       close()
       play()
       continue

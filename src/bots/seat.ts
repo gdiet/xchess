@@ -21,8 +21,10 @@ export class BotSeat {
   readonly #options: SeatOptions
   #mode: Mode = 'go'
   #stepFrom = 0
+  /** The game was paused here. To show what the bot does in a running game, it does not use this pause to plan. */
+  #held = false
   #player: { player: Player, color: Color } | null = null
-  /** Time that the game was running. The bot does not think while the game is paused. */
+  /** Time that the game was running. */
   #clock = 0
   #lastTick: number | null = null
 
@@ -37,6 +39,7 @@ export class BotSeat {
 
   pause(): void {
     this.#mode = 'hold'
+    this.#held = true
     this.#session.pause()
   }
 
@@ -61,6 +64,7 @@ export class BotSeat {
     const { phase, saved, side } = session
     if (this.#mode === 'step' && this.#turn > this.#stepFrom) this.#mode = 'hold'
     if (phase === 'paused' && side && !session.ready) {
+      if (this.#mode !== 'hold' && (!this.#held || this.#turn === 0)) this.#playerOf(side).act(this.#clock, false)
       if (this.#mode === 'go') session.press()
       else if (this.#mode === 'step') session.step()
     }
@@ -72,10 +76,11 @@ export class BotSeat {
     }
     this.#clock += now - (this.#lastTick ?? now)
     this.#lastTick = now
-    if (this.#player?.color !== side) this.#player = { color: side, player: this.#createPlayer(side) }
-    this.#player.player.act(this.#clock)
+    if (this.#mode === 'go') this.#held = false
+    const player = this.#playerOf(side)
+    player.act(this.#clock, !session.isLongTurn)
     // In short turns, the same button would pause the game.
-    if (session.isLongTurn && this.#player.player.finished && !session.done) session.press()
+    if (session.isLongTurn && player.finished && !session.done) session.press()
   }
 
   get #turn(): number { return this.#session.saved?.state.turn ?? 0 }
@@ -86,6 +91,11 @@ export class BotSeat {
     if (session.side || !session.saved || session.saved.state.result || session.phase === 'alone' || session.phase === 'syncing') return
     const color = this.wanted
     if (color && session.count(color) === 0) session.choose(color)
+  }
+
+  #playerOf(color: Color): Player {
+    if (this.#player?.color !== color) this.#player = { color, player: this.#createPlayer(color) }
+    return this.#player.player
   }
 
   #createPlayer(color: Color): Player {

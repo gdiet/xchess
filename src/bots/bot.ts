@@ -38,7 +38,10 @@ export interface Bot<P extends Params = Params> {
 
 /** Parameters that are handled outside of the bots. */
 export const COMMON_PARAMS = {
-  /** A plan takes effect this long after the bot has looked at the board, then it looks again. 0: all wishes at once. */
+  /**
+   * While short turns are running, a plan takes effect this long after the bot has looked at the board,
+   * then it looks again. 0: all wishes at once. Before pressing "Ready", it makes all plans without waiting.
+   */
   reactionMs: 800
 }
 

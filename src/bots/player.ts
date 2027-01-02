@@ -37,8 +37,13 @@ export class Player {
   /** There is nothing left to plan for the current board. */
   get finished(): boolean { return this.#next === null && this.#seenTurn === this.#table.state.turn }
 
-  /** To be called often. The time must stand still while the game is paused. */
-  act(time: number): void {
+  /**
+   * To be called often. The time must stand still while the game is paused.
+   * Without hurry, before pressing "Ready", the bot makes all its plans at once, like a person who takes the time for it.
+   */
+  act(time: number, hurry: boolean): void {
+    const reactionMs = hurry ? this.#reactionMs : 0
+    if (!hurry) this.#dueAt = time
     for (;;) {
       if (this.#next) {
         if (time < this.#dueAt) return
@@ -59,7 +64,7 @@ export class Player {
       }
       this.#next = this.#wishes.shift() ?? null
       if (!this.#next) return
-      this.#dueAt = time + this.#reactionMs
+      this.#dueAt = time + reactionMs
     }
   }
 

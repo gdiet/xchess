@@ -34,7 +34,7 @@ The arena lets bots play against each other as fast as possible and compares the
 npm run arena -- greedy greedy:attack=2,defense=1 random --games 1000
 ```
 
-A new bot is a file in `src/bots/` and an entry in `src/bots/index.ts`. It has named numbers as parameters, sees the board without the plans of the enemy, and returns the plans that it would like to have. `src/bots/random.ts` is a short example. All bots have the parameter `reactionMs`: they make one plan in this time, 800 ms by default.
+A new bot is a file in `src/bots/` and an entry in `src/bots/index.ts`. It has named numbers as parameters, sees the board without the plans of the enemy, and returns the plans that it would like to have. `src/bots/random.ts` is a short example. All bots have the parameter `reactionMs`: while short turns are running, they make one plan in this time, 800 ms by default. Before pressing "Ready", at the start, after a pause and in long turns, they make all their plans.
 
 ## Licenses
 

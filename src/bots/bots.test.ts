@@ -42,7 +42,7 @@ describe('player', () => {
   test('does not see plans of the enemy', () => {
     const state = { ...initialState(), pieces: initialState().pieces.map(piece => ({ ...piece, plan: [4, 4] as const, stamp: 7 })) }
     let seen: View | undefined
-    play(view => { seen = view; return [] }, 0, state).player.act(0)
+    play(view => { seen = view; return [] }, 0, state).player.act(0, true)
     for (const piece of seen!.pieces) {
       expect(piece.plan).toEqual(piece.color === 'white' ? [4, 4] : null)
       expect(piece).not.toHaveProperty('stamp')
@@ -50,29 +50,36 @@ describe('player', () => {
   })
   test('makes one plan per reaction time', () => {
     const { player, table } = play(() => three, 800)
-    for (let time = 0; time < 1600; time += 10) player.act(time)
+    for (let time = 0; time < 1600; time += 10) player.act(time, true)
     expect(table.plans).toEqual(['white9'])
     expect(player.finished).toBe(false)
-    for (let time = 1600; time <= 2400; time += 10) player.act(time)
+    for (let time = 1600; time <= 2400; time += 10) player.act(time, true)
     expect(table.plans).toEqual(['white9', 'white10', 'white11'])
     expect(player.finished).toBe(true)
   })
   test('makes all plans at once without reaction time', () => {
     const { player, table } = play(() => three, 0)
-    player.act(0)
+    player.act(0, true)
     expect(table.plans).toHaveLength(3)
+  })
+  test('makes all plans at once before pressing "Ready", also the one it is working on', () => {
+    const { player, table } = play(() => three, 800)
+    player.act(0, true)
+    player.act(10, false)
+    expect(table.plans).toEqual(['white9', 'white10', 'white11'])
+    expect(player.finished).toBe(true)
   })
   test('looks again after a turn, and drops a wish for a piece that has moved', () => {
     const { player, table } = play(view => view.turn === 0 ? three : [], 800)
-    player.act(0)
+    player.act(0, true)
     table.state = { ...table.state, turn: 1, pieces: table.state.pieces.map(piece => piece.id === 'white9' ? { ...piece, at: [0, 3] } : piece) }
-    player.act(800)
+    player.act(800, true)
     expect(table.plans).toEqual([])
     expect(player.finished).toBe(true)
   })
   test('ignores wishes for pieces of the enemy', () => {
     const { player, table } = play(() => [{ piece: 'black9', to: [0, 5] }], 0)
-    player.act(0)
+    player.act(0, true)
     expect(table.plans).toEqual([])
   })
 })
@@ -125,17 +132,20 @@ describe('arena', () => {
   })
   test('plans reach the turn that they reach in the browser', () => {
     // With 200 ms per turn and a cutoff of 200 ms, the plans for the next turn are closed when a turn is played.
-    const first = (settings: Settings, reactionMs: number) => {
+    const first = (settings: Settings, reactionMs: number, after = 1) => {
       const turns: number[] = []
-      const mover = thinking(view => view.turn === 0 ? [{ piece: 'white9', to: [0, 2] }] : [], reactionMs)
+      const mover = thinking(view => view.turn === after ? [{ piece: 'white9', to: [0, 2] }] : [], reactionMs)
       playGame({ white: mover, black: thinking(() => []) }, { settings, seed: 1, maxTurns: 10 }, state => {
         if (find(state, 'white9')!.at[1] === 2) turns.push(state.turn)
       })
       return turns[0]
     }
-    expect(first(FAST, 0)).toBe(2)
-    expect(first(FAST, 500)).toBe(4)
-    expect(first({ ...SLOW, turnMs: 4000 }, 500)).toBe(1)
+    expect(first(FAST, 0)).toBe(3)
+    expect(first(FAST, 500)).toBe(5)
+    expect(first({ ...SLOW, turnMs: 4000 }, 500)).toBe(2)
+    // Before the start and in long turns, the reaction time does not matter.
+    expect(first(FAST, 500, 0)).toBe(1)
+    expect(first(SLOW, 60_000)).toBe(2)
   })
   test('gives the range of the score', () => {
     const [low, high] = interval({ games: 100, wins: 40, draws: 10, stopped: 10 } as Pairing)
@@ -161,6 +171,7 @@ describe('bot in the browser', () => {
     for (const a of names) for (const b of names) world.link(a, b)
     return { world, seats }
   }
+  const at = (world: World, id: string) => find(world.sessions.a!.saved!.state, id)!.at
   const side = (world: World, name: string) => world.sessions[name]!.side
 
   test('takes the color that is left, but only after the other player has chosen', () => {
@@ -201,7 +212,8 @@ describe('bot in the browser', () => {
     test(`pause and single steps, ${name}`, () => {
       const greedy = { bot: bot('greedy') }
       const { world, seats } = sit(settings, { a: { ...greedy, color: 'white' }, b: { ...greedy, color: 'black' } })
-      world.run(5000)
+      world.run(500)
+      while (world.turns[0]! < 2 && world.time < 5000) world.run(10)
       expect(world.phases).toEqual(['running', 'running'])
       seats.a!.pause()
       world.run(1000)
@@ -222,6 +234,59 @@ describe('bot in the browser', () => {
       world.expectSameHistory()
     })
   }
+
+  /** Wants to move all pawns by one square. */
+  const pawns = (reactionMs: number) => thinking(view => view.pieces
+    .filter(piece => piece.type === 'P' && piece.color === view.color && !piece.plan)
+    .map(piece => ({ piece: piece.id, to: [piece.at[0], piece.at[1] + (view.color === 'white' ? 1 : -1)] })), reactionMs)
+  const planned = (world: World, name: string) => world.sessions[name]!.saved!.pending.length
+
+  test('makes all plans before it is ready, at the start and when a person has paused', () => {
+    const { world } = sit({ ...FAST, freezeTurns: 0 }, { b: { bot: pawns(60_000) } })
+    world.run(100)
+    world.sessions.a!.choose('white')
+    world.run(1000)
+    expect(world.sessions.b!.ready).toBe(true)
+    expect(planned(world, 'b')).toBe(8)
+    world.press('a')
+    world.run(1000)
+    expect(planned(world, 'b')).toBe(0)
+    world.press('a')
+    world.run(1000)
+    expect(world.sessions.b!.ready).toBe(true)
+    expect(planned(world, 'b')).toBe(8)
+  })
+  test('makes all plans in a long turn before it is ready', () => {
+    const { world } = sit({ ...SLOW, freezeTurns: 0 }, { b: { bot: pawns(60_000) } })
+    world.run(100)
+    world.sessions.a!.choose('white')
+    world.run(1000)
+    for (let turn = 1; turn <= 3; turn++) {
+      world.press('a')
+      world.run(1000)
+      if (turn === 1) { // The first time, the button starts the game.
+        world.press('a')
+        world.run(1000)
+      }
+      expect(world.turns).toEqual([turn, turn])
+      expect(planned(world, 'b')).toBe(8)
+      expect(world.sessions.b!.done).toBe(true)
+    }
+  })
+  test('does not use a pause on its own page to plan', () => {
+    const { world, seats } = sit({ ...FAST, freezeTurns: 0 }, { a: { bot: pawns(60_000), color: 'white' }, b: { bot: thinking(() => []), color: 'black' } })
+    world.run(3000)
+    const turn = world.turns[0]!
+    expect(turn).toBeGreaterThan(0)
+    seats.a!.pause()
+    world.run(1000)
+    seats.a!.step()
+    world.run(1000)
+    seats.a!.go()
+    world.run(1000)
+    expect(world.turns[0]).toBeGreaterThan(turn)
+    expect(at(world, 'white9')).toEqual([0, 2])
+  })
 
   test('does not think while the game is paused', () => {
     let looks = 0
