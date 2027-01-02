@@ -1,6 +1,7 @@
 // What the page of the game and the page of the bot have in common: saved games and the way into a game.
 
 import { connect, type Connection } from './connection'
+import { assessNetwork } from './network'
 import type { Saved, Session } from './session'
 
 // ---- Saved games ----
@@ -64,6 +65,34 @@ export const PROBLEMS = {
 
 // ---- Connecting ----
 
+const NETWORK = {
+  good: 'good. Direct connections usually work, unless the network of the other side is difficult.',
+  difficult: 'difficult. Direct connections only work if the network of the other side is more open.',
+  bad: 'bad. The test servers do not answer, so direct connections probably only work within the same network.',
+  unclear: 'unclear. Not all test servers answered, try again later.'
+}
+
+/** Estimates the own network each time the list is opened, because a phone may have changed its network since. */
+function showNetwork(list: HTMLElement): void {
+  const details = list.closest('details')!
+  const item = list.appendChild(document.createElement('li'))
+  const show = (text: string) => { item.textContent = `Own network (estimate): ${text}` }
+  let running = false
+  details.addEventListener('toggle', async () => {
+    if (!details.open || running) return
+    running = true
+    show('checking ...')
+    try {
+      show(NETWORK[await assessNetwork()])
+    } catch (error) {
+      console.warn(error)
+      show(NETWORK.unclear)
+    } finally {
+      running = false
+    }
+  })
+}
+
 export interface JoinOptions {
   /** Shows the steps of connecting. */
   readonly list: HTMLElement
@@ -73,6 +102,7 @@ export interface JoinOptions {
 
 /** Connects the session with the other browsers of the game and keeps it going. */
 export function join(gameId: string, session: Session, { list, onFull, onTick }: JoinOptions): Connection {
+  showNetwork(list)
   const steps = new Map<string, HTMLElement>()
   const connection = connect(gameId, {
     onJoin: peer => { onFull(false); session.connected(peer) },

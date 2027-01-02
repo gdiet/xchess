@@ -20,6 +20,7 @@ To try it alone, open the link of a game in a second tab.
 - `src/bots/`: bots, and how they take part in a game
 - `src/arena.ts`: games between bots without browser
 - `src/connection.ts`: how the browsers find each other, using [Trystero](https://github.com/dmotz/trystero)
+- `src/network.ts`: estimate whether the own network allows direct connections, shown under "Connection"
 - `src/board.ts`, `src/main.ts`, `src/bot-page.ts`: board and pages
 
 Every push to the branch `webrtc` is tested and published with GitHub Pages. Design and plan are in `docs/` (in German). What happens when a group loses contact is analyzed in [docs/split-brain.md](docs/split-brain.md).
